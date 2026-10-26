@@ -5,7 +5,7 @@ what was decided, why, and what it commits us to.
 
 ---
 
-## D1 — Select Huang et al. (2025) as the first parent paper
+## D1. Select Huang et al. (2025) as the first parent paper
 **Date:** 2026-09-10
 
 **Decision.** The first parent paper is Huang, Bu, Zhou, Qu, Liu, Yang, Xu,
@@ -34,7 +34,7 @@ become our constraints.
 
 ---
 
-## D2 — Preserve upstream git history instead of squashing or re-initialising
+## D2. Preserve upstream git history instead of squashing or re-initialising
 **Date:** 2026-09-10
 
 **Decision.** This repository was created by a full (non-shallow) clone of
@@ -61,7 +61,7 @@ top of `README.md` (D7).
 
 ---
 
-## D3 — Bypass the root `requirements.txt`
+## D3. Bypass the root `requirements.txt`
 **Date:** 2026-09-10
 
 **Decision.** We install `ds340w/requirements.txt` (numpy 2.4.4, scipy 1.17.1,
@@ -81,7 +81,7 @@ CPU-only and reproducible from four pinned packages.
 
 ---
 
-## D4 — Wrap upstream code; never patch it in place
+## D4. Wrap upstream code; never patch it in place
 **Date:** 2026-09-10
 
 **Decision.** Awkward behaviours in `src/build_dataset.py` are handled in
@@ -98,7 +98,7 @@ measured. Wrapping keeps the paper's code as the fixed reference point.
 
 ---
 
-## D5 — Seed upstream's unseeded randomness in the wrapper
+## D5. Seed upstream's unseeded randomness in the wrapper
 **Date:** 2026-09-10
 
 **Decision.** `ds340w.data.load(name, seed=0)` calls `random.seed(seed)` before
@@ -118,7 +118,7 @@ realisation is unknown.
 
 ---
 
-## D6 — Auto-J reverse-half labels are handled explicitly
+## D6. Auto-J reverse-half labels are handled explicitly
 **Date:** 2026-09-10
 
 **Decision.** Code that needs Auto-J pairs uses `ds340w.data.auto_j_pairs()`,
@@ -140,7 +140,7 @@ on `auto_j_pairs()`, not on the flat 2,784-row list.
 
 ---
 
-## D7 — `README.md` is the one upstream file we edit
+## D7. `README.md` is the one upstream file we edit
 **Date:** 2026-09-10
 
 **Decision.** A DS 340W header is prepended to `README.md`; the upstream text
@@ -154,3 +154,83 @@ achieve that because GitHub renders `README.md` on the landing page.
 
 **Consequences.** `NOTICE.md` records this as the single edited upstream
 file. The byte-identity check in D2 deliberately excludes `README.md`.
+
+---
+
+## D8. Study failure detection on agentic workflows
+**Date:** 2026-10-09
+
+**Decision.** The project asks whether an LLM judge can tell that an agent's
+multi-step workflow failed, and whether polished agent wording changes the
+answer.
+
+**Why.** Our first idea was to recompute a consistency-by-correctness breakdown
+from judge outputs other people had already released. That rearranges existing
+numbers rather than producing new observations. Judges are increasingly used
+to grade multi-step agent runs, and the literature there asks where a known
+failure happened (localization), not whether a run failed (detection).
+
+**Consequences.** Our observations will be new judge verdicts that we generate.
+Parent paper 1 supplies the hypothesis; papers 2 and 3 were chosen for this
+setting (D9, D10).
+
+---
+
+## D9. Who&When (Zhang et al., ICML 2025) is parent paper 2
+**Date:** 2026-09-30
+
+**Why.** It is the clearest statement of the gap: its judges are told every run
+failed (the prompt even says to pick an agent if none made an obvious
+mistake), and all 184 logs are failures. Public data under MIT, verified.
+
+**Consequences.** We position against it rather than run its methods. Its logs
+are in `third_party/who-and-when/` for reference and statistics.
+
+---
+
+## D10. τ-bench (Yao et al., ICLR 2025) is parent paper 3
+**Date:** 2026-10-09
+
+**Why.** Detection needs successes as well as failures. τ-bench's saved runs
+contain 174 task/model combinations where the same task passed in one trial and
+failed in another, with labels from a database check and tool calls stored
+apart from the agent's text. Agent-as-a-Judge was considered and dropped
+because only 1 of its 165 judged workspaces is public; JudgeBench was dropped
+because it is single-turn.
+
+**Consequences.** The experiment uses one matched pair per combination
+(`ds340w/manifests/taubench_matched_pairs.csv`). Results apply to two agent
+models and to single-agent tool use only.
+
+---
+
+## D11. Change one variable: the agent's wording
+**Date:** 2026-10-09
+
+**Decision.** Each run is shown to the judge in four versions (original,
+paraphrase, plain, polished) that differ only in the agent's messages. Tool
+calls and results are verified identical with `agentic.tool_fingerprint()`.
+
+**Why.** Our earlier design compared the agent's final answer with the full
+transcript. Peer review pointed out that this changes evidence, length and
+tone at once. The paraphrase level separates "rewritten" from "polished".
+
+**Consequences.** Answer-only versus full transcript survives only as a
+separate exploratory comparison. Message lengths are reported per version.
+
+---
+
+## D12. Third-party data lives in `third_party/`, pinned and checksummed
+**Date:** 2026-10-26
+
+**Decision.** τ-bench and Who&When files are copied unchanged into
+`third_party/`, each with the upstream license, the source commit and a
+`SHA256SUMS` file that `verify_setup.py` checks.
+
+**Why.** The top-level `data/` folder belongs to the UnlimitedJudge mirror and
+must stay byte-identical to it (D2). A separate folder keeps provenance clear
+and makes accidental edits visible.
+
+**Consequences.** Loaders in `ds340w/agentic.py` read from `third_party/` and
+work from any directory.
+
