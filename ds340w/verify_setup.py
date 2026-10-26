@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Verify that this checkout can load every dataset and compute metrics.
 
+Covers the UnlimitedJudge mirror (parent paper 1) and the τ-bench and
+Who&When data under third_party/ (parent papers 2 and 3).
+
 Run from the repository root:
 
     python ds340w/verify_setup.py
@@ -133,6 +136,22 @@ def main() -> int:
                    f"(= tie fraction {ties:.3f}; see docs/auto-j-convention.md)")
         ok &= line(PASS if flip_ok else FAIL, "auto-j: reverse-half flipped oracle",
                    f"agreement={m_flip['agreement']:.3f} consistency={m_flip['consistency']:.3f}")
+    print()
+
+    # 5. Agentic data from parent papers 2 and 3 (third_party/)
+    print("Agentic data: τ-bench and Who&When (third_party/)")
+    from ds340w import agentic
+    for name, folder in (("τ-bench files match checksums", agentic.TAU_DIR), ("Who&When files match checksums", agentic.WW_DIR)):
+        bad = agentic.checksum_failures(folder)
+        ok &= line(PASS if not bad else FAIL, name, "unchanged from upstream" if not bad else f"{len(bad)} changed: {bad[:2]}")
+    for m, d, n in (("gpt-4o", "retail", 460), ("gpt-4o", "airline", 200), ("claude-3.5-sonnet", "retail", 920), ("claude-3.5-sonnet", "airline", 400)):
+        got = len(agentic.load_tau_runs(m, d))
+        ok &= line(PASS if got == n else FAIL, f"τ-bench {m} {d}", f"n={got:<5d} expected={n}")
+    pairs = len(agentic.matched_pairs())
+    ok &= line(PASS if pairs == 174 else FAIL, "τ-bench matched pairs", f"n={pairs:<5d} expected=174")
+    for split, n in (("Hand-Crafted", 58), ("Algorithm-Generated", 126)):
+        got = len(agentic.load_whowhen(split))
+        ok &= line(PASS if got == n else FAIL, f"Who&When {split}", f"n={got:<5d} expected={n}")
     print()
 
     print("RESULT:", "ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED")
