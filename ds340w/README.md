@@ -1,7 +1,8 @@
-# `ds340w/` — Group 9 project code
+# `ds340w/`: Group 9 project code
 
 Everything in this directory is written by DS 340W Group 9. It wraps the
-upstream UnlimitedJudge code in `../src/` and never modifies it.
+upstream UnlimitedJudge code in `../src/` without modifying it, and loads the
+τ-bench and Who&When data in `../third_party/`.
 
 ## Setup (CPU only, no API key, no model weights)
 
@@ -32,16 +33,17 @@ python ds340w/verify_setup.py
 
 This loads all eleven working dataset keys through upstream's
 `build_dataset`, checks the row counts against the expected values, checks
-that the upstream files are byte-identical to the mirrored commit, and runs
-oracle sanity checks on `calculate_metrics`. It exits non-zero if anything
+that the upstream files are byte-identical to the mirrored commit, runs
+oracle sanity checks on `calculate_metrics`, and checks the τ-bench and
+Who&When files against their checksums and expected counts. It exits non-zero if anything
 fails and prints no stack traces on the happy path.
 
-Regression tests for the Auto-J ordering convention
-(`../docs/auto-j-convention.md`):
+Tests:
 
 ```bash
-python ds340w/tests/test_autoj_convention.py     # plain python
-python -m pytest ds340w/tests                     # if pytest is installed
+python ds340w/tests/test_autoj_convention.py     # Auto-J ordering convention (docs/auto-j-convention.md)
+python ds340w/tests/test_agentic_data.py         # τ-bench and Who&When data, matched pairs, task 57
+python -m pytest ds340w/tests                     # both, if pytest is installed
 ```
 
 ## Loading data from your own code
@@ -95,6 +97,32 @@ Upstream's `pandalm` and `halu-eval-*` loaders call the global `random` module
 without seeding while assigning labels, so two raw upstream loads can disagree.
 `data.load` seeds `random` (default `seed=0`) before each call so results are
 reproducible. Pass `seed=None` to get raw upstream behaviour.
+
+## Agentic data (parent papers 2 and 3)
+
+```bash
+python ds340w/show_trace.py                 # τ-bench retail task 57, trial 2, turn by turn
+python ds340w/build_pairs.py                # rebuild manifests/taubench_matched_pairs.csv
+python ds340w/build_pairs.py --check        # confirm the saved manifest is current
+python ds340w/dataset_stats.py              # counts, error positions, experiment size
+```
+
+```python
+from ds340w import agentic
+
+runs  = agentic.load_tau_runs("gpt-4o", "retail")      # saved τ-bench runs
+pairs = agentic.matched_pairs()                         # 174 MatchedPair records
+run   = agentic.get_tau_run("gpt-4o", "retail", 57, 2)
+agentic.turns(run["traj"])                              # customer / agent / tool_call / tool_result
+agentic.final_agent_message(run["traj"])                # our "answer-only" definition
+agentic.tool_fingerprint(run["traj"])                   # hash of all tool traffic
+logs  = agentic.load_whowhen("Hand-Crafted")            # Who&When failure logs
+```
+
+Everything here uses only the standard library. `dataset_stats.py` counts
+tokens with `tiktoken` if it is installed and otherwise estimates them as
+characters divided by four. Data details are in `../docs/agentic-datasets.md`
+and the experiment plan in `../docs/project-design.md`.
 
 ## What we do not run
 

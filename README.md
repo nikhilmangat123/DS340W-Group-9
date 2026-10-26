@@ -1,33 +1,42 @@
-# DS 340W Group 9 — LLM-as-a-Judge Reliability Metrics
+# DS 340W Group 9: Does Polish Fool the Judge?
 
-**This is the project repository of Group 9 in DS 340W (Applied Data Sciences,
-Penn State, Fall 2026).** It is *not* the official repository of any paper.
+**Project repository of Group 9 in DS 340W (Applied Data Sciences, Penn State,
+Fall 2026).** It is not the official repository of any paper.
 
-The repository mirrors [HuihuiChyan/UnlimitedJudge](https://github.com/HuihuiChyan/UnlimitedJudge),
-with its full upstream git history, as the code and data base for our first
-parent paper:
+**Question.** Can an LLM judge tell that an AI agent's multi-step workflow
+failed, or does polished agent wording lead it to approve failed runs? The
+design is in [docs/project-design.md](docs/project-design.md). This is a
+proposal; no results yet.
 
-> Hui Huang, Xingyuan Bu, Hongli Zhou, Yingqi Qu, Jing Liu, Muyun Yang, Bing Xu,
-> Tiejun Zhao. 2025. *An Empirical Study of LLM-as-a-Judge for LLM Evaluation:
-> Fine-tuned Judge Model is not a General Substitute for GPT-4.* Findings of the
-> Association for Computational Linguistics: ACL 2025, pages 5880–5895.
-> https://aclanthology.org/2025.findings-acl.306/
-
-We are not authors of the upstream code or of any dataset under `data/`.
-Attribution, the absence of an upstream license, and the list of third-party
-datasets are in [NOTICE.md](NOTICE.md).
+| # | Parent paper | Role | In this repo |
+|---|---|---|---|
+| 1 | Huang et al., Findings of ACL 2025 | Hypothesis: judges can be steered by polish | Repository root: a full-history mirror of [UnlimitedJudge](https://github.com/HuihuiChyan/UnlimitedJudge) |
+| 2 | Zhang et al., Who&When, ICML 2025 | Gap: judges locate failures but detection is untested | `third_party/who-and-when/` |
+| 3 | Yao et al., τ-bench, ICLR 2025 | Data: matched successes and failures of the same task | `third_party/tau-bench/` |
 
 | Where | What |
 |---|---|
-| `src/`, `data/`, root `*.sh`, `requirements.txt` | Upstream files, byte-identical to UnlimitedJudge at commit `fb9e628`. Not modified. |
-| `ds340w/` | Our code: environment spec, verification script, data-access wrapper, tests. Start with [`ds340w/README.md`](ds340w/README.md). |
-| `docs/` | Our documentation: parent-paper selection, dataset summary, the auto-j ordering convention, decision log. |
+| `src/`, `data/`, root `*.sh`, `requirements.txt` | UnlimitedJudge files, byte-identical to its commit `fb9e628`. Not modified. |
+| `third_party/` | Data from parent papers 2 and 3, unchanged, with licenses and checksums. |
+| `ds340w/` | Our code: data loaders, matched-pair builder, trace viewer, statistics, verification script, tests. Start with [ds340w/README.md](ds340w/README.md). |
+| `docs/` | Our documentation: project design, parent papers, datasets, decision log. |
 
-Everything below this line is the upstream project's own README, reproduced
-unchanged. Its instructions (`pip install -r requirements.txt`, GPU model
-downloads, `evaluate_judge.py`, `evaluate_gpt.py`) describe the upstream
-authors' full pipeline, which we do not run. See `ds340w/README.md` for the
-CPU-only path we use.
+Quick start (Python 3.11 or newer, CPU only, no API key):
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r ds340w/requirements.txt
+python ds340w/verify_setup.py
+python ds340w/show_trace.py        # the worked example: τ-bench retail task 57
+```
+
+We are not authors of any of the third-party code or data. Attribution and
+licenses are in [NOTICE.md](NOTICE.md).
+
+Everything below this line is the UnlimitedJudge README, reproduced unchanged.
+Its instructions (`pip install -r requirements.txt`, GPU model downloads,
+`evaluate_judge.py`, `evaluate_gpt.py`) describe the upstream authors' full
+pipeline, which we do not run.
 
 ---
 

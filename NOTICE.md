@@ -1,18 +1,18 @@
 # NOTICE
 
-This repository is a mirror of third-party code and data, assembled as the
-"parent paper" base for a DS 340W (Applied Data Sciences, Penn State) course
-project on reliability metrics for LLM-as-a-Judge. It is kept for coursework
-and reproducibility purposes. All rights in the code and data remain with their
-respective authors.
+This repository is the DS 340W (Applied Data Sciences, Penn State) course
+project of Group 9, on whether LLM judges can tell when an AI agent's workflow
+failed. It contains third-party code and data from our three parent papers,
+kept for coursework and reproducibility. All rights in that code and data
+remain with their respective authors.
 
 ## Upstream code
 
 The code in `src/` and the shell scripts in the repository root are copied,
 with full git history, from:
 
-- **UnlimitedJudge** — https://github.com/HuihuiChyan/UnlimitedJudge
-  — the official code release of the paper cited below. Its first author is
+- **UnlimitedJudge**, https://github.com/HuihuiChyan/UnlimitedJudge, the
+  official code release of the paper cited below. Its first author is
   **Hui Huang** (Faculty of Computing, Harbin Institute of Technology);
   "HuihuiChyan" is only the GitHub account name. Co-authors are affiliated
   with Harbin Institute of Technology, Beijing Institute of Technology and
@@ -42,8 +42,9 @@ Changes made in this mirror relative to upstream (base commit `fb9e628`):
 - `.gitignore`: entries appended for model weights, run outputs and
   virtual environments.
 - Added, not present upstream: this `NOTICE.md`; `ds340w/` (Group 9's own
-  code: environment spec, verification script, data-access wrapper, tests);
-  `docs/` (Group 9's documentation).
+  code: environment spec, verification script, data loaders, matched-pair
+  builder, tests); `docs/` (Group 9's documentation); `third_party/` (data
+  from parent papers 2 and 3, described below).
 
 No upstream source files were modified. `src/`, `data/`, `requirements.txt`
 and the root `*.sh` scripts are byte-identical to upstream commit `fb9e628`,
@@ -69,3 +70,15 @@ original creators; consult the linked source for its license and terms of use.
 
 Please cite the original dataset papers and the upstream paper above in any
 work that uses this repository.
+
+## Third-party data under `third_party/`
+
+Added for our second and third parent papers. Both are MIT licensed; the
+license files are kept next to the data, and every file is unchanged from the
+source commit listed in that folder's `SOURCE.md` (checked by `SHA256SUMS`).
+
+| Directory | Source | License | Contents |
+|---|---|---|---|
+| `third_party/tau-bench/` | Yao et al., τ-bench, ICLR 2025. github.com/sierra-research/tau-bench at `59a200c` | MIT, (c) 2024 Sierra | Saved agent trajectories (GPT-4o and Claude 3.5 Sonnet, retail and airline) and the two domain policies |
+| `third_party/who-and-when/` | Zhang et al., Who&When, ICML 2025. github.com/ag2ai/Agents_Failure_Attribution at `f4d2b6d` | MIT, (c) 2025 Ming Yin | 58 hand-crafted and 126 algorithm-generated failure logs |
+
