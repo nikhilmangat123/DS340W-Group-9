@@ -7,6 +7,7 @@ what was decided, why, and what it commits us to.
 
 ## D1. Select Huang et al. (2025) as the first parent paper
 **Date:** 2026-09-10
+**Status:** superseded by D13 and D14. Huang et al. remains a parent paper (the hypothesis), but its code and data are no longer in the working tree.
 
 **Decision.** The first parent paper is Huang, Bu, Zhou, Qu, Liu, Yang, Xu,
 Zhao (2025), *An Empirical Study of LLM-as-a-Judge for LLM Evaluation:
@@ -36,6 +37,7 @@ become our constraints.
 
 ## D2. Preserve upstream git history instead of squashing or re-initialising
 **Date:** 2026-09-10
+**Status:** superseded by D13. The history is still preserved, but the mirrored files were removed, so the byte-identity and seven-`.jsonl` checks no longer exist.
 
 **Decision.** This repository was created by a full (non-shallow) clone of
 UnlimitedJudge, retaining all 209 upstream commits, with our work layered on
@@ -63,6 +65,7 @@ top of `README.md` (D7).
 
 ## D3. Bypass the root `requirements.txt`
 **Date:** 2026-09-10
+**Status:** superseded by D13. The root `requirements.txt` was removed.
 
 **Decision.** We install `ds340w/requirements.txt` (numpy 2.4.4, scipy 1.17.1,
 scikit-learn 1.8.0, datasets 5.0.1) and never the root file.
@@ -83,6 +86,7 @@ CPU-only and reproducible from four pinned packages.
 
 ## D4. Wrap upstream code; never patch it in place
 **Date:** 2026-09-10
+**Status:** no longer applies; the wrapped code and `ds340w/data.py` were removed (D13).
 
 **Decision.** Awkward behaviours in `src/build_dataset.py` are handled in
 `ds340w/data.py`, not by editing upstream. Specifically: hard-coded `./data`
@@ -100,6 +104,7 @@ measured. Wrapping keeps the paper's code as the fixed reference point.
 
 ## D5. Seed upstream's unseeded randomness in the wrapper
 **Date:** 2026-09-10
+**Status:** no longer applies; the wrapped code and `ds340w/data.py` were removed (D13).
 
 **Decision.** `ds340w.data.load(name, seed=0)` calls `random.seed(seed)` before
 invoking upstream. `seed=None` reproduces raw upstream behaviour.
@@ -120,6 +125,7 @@ realisation is unknown.
 
 ## D6. Auto-J reverse-half labels are handled explicitly
 **Date:** 2026-09-10
+**Status:** no longer applies; the Auto-J data, its test and `docs/auto-j-convention.md` were removed (D13).
 
 **Decision.** Code that needs Auto-J pairs uses `ds340w.data.auto_j_pairs()`,
 which returns `(forward, reverse, label)` triples with each record's `score`
@@ -142,6 +148,7 @@ on `auto_j_pairs()`, not on the flat 2,784-row list.
 
 ## D7. `README.md` is the one upstream file we edit
 **Date:** 2026-09-10
+**Status:** no longer applies; `README.md` now describes only our project (D13).
 
 **Decision.** A DS 340W header is prepended to `README.md`; the upstream text
 follows unchanged. No other upstream file is touched.
@@ -233,4 +240,28 @@ and makes accidental edits visible.
 
 **Consequences.** Loaders in `ds340w/agentic.py` read from `third_party/` and
 work from any directory.
+
+---
+
+## D13. Remove the UnlimitedJudge code and data from the working tree
+**Date:** 2026-12-04
+
+**Decision.** `src/`, `data/`, the root `*.sh` scripts and the root
+`requirements.txt` were deleted in one commit, together with what existed only
+for them: `ds340w/data.py`, `ds340w/tests/test_autoj_convention.py`,
+`docs/auto-j-convention.md`, `docs/dataset-summary.md` and the upstream checks
+in `verify_setup.py`. Huang et al. stays a parent paper.
+
+**Why.** Since D8 the project studies agent workflows, and nothing we run uses
+the UnlimitedJudge loaders, metrics or test sets. Huang et al. contributes the
+hypothesis, not code. Keeping the mirror at the repository root made the
+landing page describe someone else's project and hid our own work under
+`ds340w/`.
+
+**Consequences.** The upstream commits stay in `git log`, so the removal is
+recorded rather than rewritten, and the history still contains the removed
+files (see `NOTICE.md`). D1 to D3 are superseded and D4 to D7 no longer apply.
+`ds340w/requirements.txt` lost numpy, scipy, scikit-learn and `datasets`,
+which nothing imports any more. The README cites Huang et al. and links to its
+repository.
 
