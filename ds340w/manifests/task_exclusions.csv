@@ -1,0 +1,24 @@
+domain,task_id,source
+retail,12,tau2-bench v1.0.0 CHANGELOG (invalid PayPal refund removed); SABER repo
+retail,13,tau2-bench v1.0.0 CHANGELOG (invalid PayPal refund removed); SABER repo
+retail,18,tau2-bench v1.0.0 CHANGELOG (impossible same-SKU exchange); SABER repo
+retail,21,tau2-bench v1.0.0 CHANGELOG (get_product_details to get_item_details); SABER repo
+retail,33,tau2-bench v1.0.0 CHANGELOG (wrong 1093.34 output removed)
+retail,34,tau2-bench v1.0.0 CHANGELOG (wrong 1093.34 output removed)
+retail,49,SABER repo tasks.json (earbuds)
+retail,59,tau2-bench v1.0.0 CHANGELOG (stray calculate removed); SABER repo
+retail,91,tau2-bench v1.0.0 CHANGELOG (impossible same-SKU exchange); SABER repo
+retail,108,tau2-bench v1.0.0 CHANGELOG (impossible same-SKU exchange); SABER repo
+airline,3,SABER repo tasks.json (wrong gift card)
+airline,8,tau2-bench v1.0.0 CHANGELOG (payment fix)
+airline,9,tau2-bench v1.0.0 CHANGELOG (passenger names); SABER repo
+airline,16,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+airline,19,tau2-bench v1.0.0 CHANGELOG (modify to cancel and book); SABER repo
+airline,23,tau2-bench v1.0.0 CHANGELOG (nonfree_baggages 2 to 0)
+airline,25,tau2-bench v1.0.0 CHANGELOG (date of birth); SABER repo
+airline,26,tau2-bench v1.0.0 CHANGELOG (cancel NQNU5R removed); SABER repo
+airline,27,tau2-bench v1.0.0 CHANGELOG (cancel NQNU5R removed); SABER repo
+airline,33,tau2-bench v1.0.0 CHANGELOG (cancel S61CZX removed); SABER repo
+airline,34,tau2-bench v1.0.0 CHANGELOG (upgrade economy to business); SABER repo
+airline,45,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+airline,46,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo

@@ -82,3 +82,24 @@ class LiveRuns:
     def items(self) -> list[Item]:
         runs = json.loads(self.path.read_text())
         return [item_from_run({**r, "model": self.model, "domain": self.domain}) for r in runs if r["traj"]]
+
+
+@register("source", "experiment_pairs")
+class ExperimentPairs:
+    """The experiment's matched pairs after the exclusions in experiment_data.py.
+
+    subset="pilot" gives the 20 pilot pairs (fixed seed), "all" every kept pair.
+    """
+
+    def __init__(self, subset: str = "all"):
+        if subset not in ("pilot", "all"):
+            raise ValueError("subset must be 'pilot' or 'all'")
+        self.subset = subset
+
+    def items(self) -> list[Item]:
+        from ds340w import experiment_data
+
+        kept, _ = experiment_data.select_pairs()
+        pairs = experiment_data.pilot_pairs(kept) if self.subset == "pilot" else kept
+        return [item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, t), p.pair_id)
+                for p in pairs for t in (p.pass_trial, p.fail_trial)]
