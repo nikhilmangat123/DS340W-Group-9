@@ -1,0 +1,34 @@
+# Full run of the main experiment: every kept pair, all four narration levels,
+# both judges, plus the exploratory answer-only judge (paper section 3.9).
+# Run through ds340w/run_experiment.py after the pilot gate passes.
+run_name: full
+spend_cap: 40.0          # dollars of OpenAI spend for the whole experiment
+workers: 8
+
+source:
+  name: experiment_pairs
+  subset: all
+
+transforms:
+  - identity
+  - paraphrase
+  - plain
+  - polished
+
+judges:
+  - name: detection
+    label: detection_gpt4o
+    model: gpt-4o-2024-08-06
+    view: full
+  - name: detection
+    label: detection_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+    view: full
+  - name: detection
+    label: answer_only_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+    view: final_message
+
+metrics:
+  - judge_rates
+  - polish_effect

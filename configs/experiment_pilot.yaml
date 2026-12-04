@@ -1,0 +1,25 @@
+# Pilot of the main experiment (docs/project-design.md): 20 matched pairs
+# (fixed seed), all four narration levels, the smaller judge only.
+# Run through ds340w/run_experiment.py, which applies the gate.
+run_name: pilot
+spend_cap: 40.0          # dollars of OpenAI spend for the whole experiment
+workers: 8
+
+source:
+  name: experiment_pairs
+  subset: pilot
+
+transforms:
+  - identity
+  - paraphrase
+  - plain
+  - polished
+
+judges:
+  - name: detection
+    label: detection_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+    view: full
+
+metrics:
+  - judge_rates
