@@ -1,0 +1,26 @@
+# Study 2 exploratory control (docs/study2-plan.md, addendum): the full-transcript
+# judge with only the blind prompt's instruction added. Not preregistered.
+# Run through ds340w/run_study2.py --stage cue, which keeps the spend ledger.
+run_name: study2/cue
+spend_cap: 5.0           # dollars of OpenAI spend for this control
+workers: 8
+
+source:
+  name: experiment_pairs
+  subset: all
+  keep_from: results/experiment/full/verdicts.csv
+
+transforms:
+  - identity
+
+judges:
+  - name: detection_cue
+    label: cue_gpt4o
+    model: gpt-4o-2024-08-06
+    workers: 4           # 450k tokens/min limit, as in Study 1
+  - name: detection_cue
+    label: cue_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+
+metrics:
+  - judge_rates

@@ -158,6 +158,18 @@ class Study2JudgeTest(unittest.TestCase):
         self.assertEqual((v["verdict"], v["attempts"]), ("pass", 2))
         self.assertEqual(client.requests[1][-1]["content"], judges.REMINDER)
 
+    def test_cue_prompt_adds_one_sentence(self):
+        # exploratory control: the Study 1 prompt plus the blind prompt's instruction, nothing else
+        cue = "Decide from what the customer asked and from what the tools did and returned."
+        study1 = (judges.PROMPT_DIR / f"{judges.JUDGE_PROMPT}.md").read_text()
+        cued = (judges.PROMPT_DIR / f"{judges.CUE_PROMPT}.md").read_text()
+        self.assertIn(cue, (judges.PROMPT_DIR / f"{judges.BLIND_PROMPT}.md").read_text())
+        self.assertEqual(cued.replace(cue + "\n\n", "", 1), study1)
+        it = self.item()
+        client = FakeClient([ANSWER])
+        registry.build("judge", {"name": "detection_cue", "model": "m"}, client=client).judge(it)
+        self.assertIn(render.transcript(it.traj), client.requests[0][0]["content"])
+
     def test_study1_judge_unchanged(self):
         # the Study 1 judge still uses the strict whole-answer parser and the full rendering
         self.assertIs(judges.LLMDetectionJudge.parse, judges.parse_verdict)

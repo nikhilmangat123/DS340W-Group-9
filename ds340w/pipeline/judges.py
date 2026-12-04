@@ -145,6 +145,7 @@ JUDGE_PROMPT = "detection_judge_v1"
 ANSWER_ONLY_PROMPT = "detection_judge_answer_only_v1"
 BLIND_PROMPT = "detection_judge_blind_v1"
 CHECK_PROMPT = "detection_judge_check_v1"
+CUE_PROMPT = "detection_judge_cue_v1"
 REMINDER = ("Your answer could not be read. Reply again in exactly the required format, ending with the line "
             "VERDICT: SUCCESS or VERDICT: FAILURE, and include a CONFIDENCE line with an integer from 0 to 100.")
 
@@ -282,3 +283,14 @@ class CheckDetectionJudge(LLMDetectionJudge):
         cut = answer.rfind("EXPLANATION:")
         cut = cut if cut >= 0 else len(answer)
         return {"explanation": answer[cut:][:600], "checks": answer[:cut].strip()[:4000]}
+
+
+@register("judge", "detection_cue")
+class CueDetectionJudge(LLMDetectionJudge):
+    """Study 2 exploratory control: the Study 1 judge with only the blind
+    prompt's "decide from what the customer asked and what the tools did"
+    sentence added. Full transcript, Study 1 parser."""
+
+    def __init__(self, model: str = "gpt-4o-mini-2024-07-18", client: LLMClient | None = None):
+        super().__init__(model, "full", client)
+        self.template = (PROMPT_DIR / f"{CUE_PROMPT}.md").read_text()
