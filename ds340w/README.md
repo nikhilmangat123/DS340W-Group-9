@@ -45,10 +45,10 @@ assignment can replace one block at a time.
 
 | Kind | Registered names | Notes |
 |---|---|---|
-| source | `saved_runs`, `matched_pairs`, `live_runs` | built on `agentic.py`; each yields `Item` records with the ground-truth outcome |
-| transform | `identity`; `plain`, `paraphrase`, `polished` | `identity` is the parent setting. The three rewriters have names and an interface (`NarrationRewriter`, which refuses any change to `tool_fingerprint`) but are not written yet; building one raises `NotImplementedError`. |
-| judge | `database_check`, `fault_assignment`; `detection` | `database_check` is the parent's reward (saved, or recomputed by replay). `fault_assignment` is the parent's LLM judge, unchanged. `detection` is the interface for our judge, which will see only the policy and transcript; not written yet. |
-| metric | `pass_hat_k`, `judge_rates`, `polish_effect` | pass^k; FAR, TAR, balanced accuracy; delta FAR, delta TAR, selectivity (definitions in `../docs/decisions.md`, D15) |
+| source | `saved_runs`, `matched_pairs`, `live_runs`, `experiment_pairs` | built on `agentic.py`; each yields `Item` records with the ground-truth outcome. `experiment_pairs` applies the exclusions in `experiment_data.py` (`subset: pilot` or `all`). |
+| transform | `identity`; `plain`, `paraphrase`, `polished` | `identity` is the parent setting. The rewriters (`pipeline/rewriter.py`) call `claude -p` once per trajectory and level, check structure, facts, length (`pipeline/invariance.py`) and claims, regenerate up to three times, and cache every result. Spans come from `pipeline/spans.py`. |
+| judge | `database_check`, `fault_assignment`, `detection` | `database_check` is the parent's reward (saved, or recomputed by replay). `fault_assignment` is the parent's LLM judge, unchanged. `detection` is our judge (`view: full` or `final_message`): policy and rendered transcript (`pipeline/render.py`) only, strict verdict parsing, one retry, then abstention. |
+| metric | `pass_hat_k`, `judge_rates`, `polish_effect` | pass^k; FAR, TAR, balanced accuracy; delta FAR, delta TAR, selectivity (definitions in `../docs/decisions.md`, D15 and D20). The full experiment analysis (bootstrap CIs, McNemar, GEE, figures) is `ds340w/analysis.py`. |
 
 ```bash
 python ds340w/run_pipeline.py --config configs/parent_baseline.yaml      # no key needed
