@@ -197,6 +197,7 @@ are in `third_party/who-and-when/` for reference and statistics.
 
 ## D10. τ-bench (Yao et al., ICLR 2025) is parent paper 3
 **Date:** 2026-10-09
+**Status:** extended by D14: τ-bench is now also the implementation parent, and its code is run.
 
 **Why.** Detection needs successes as well as failures. τ-bench's saved runs
 contain 174 task/model combinations where the same task passed in one trial and
@@ -264,4 +265,62 @@ files (see `NOTICE.md`). D1 to D3 are superseded and D4 to D7 no longer apply.
 `ds340w/requirements.txt` lost numpy, scipy, scikit-learn and `datasets`,
 which nothing imports any more. The README cites Huang et al. and links to its
 repository.
+
+---
+
+## D14. τ-bench becomes the implementation parent, and we re-run the benchmark
+**Date:** 2026-12-04
+
+**Decision.** τ-bench (Yao et al., ICLR 2025, code at commit `59a200c`) is the
+parent whose implementation we verify and build on. Huang et al. stays the
+hypothesis paper and Who&When the gap paper. We install the tau-bench package
+(`ds340w/requirements-taubench.txt`) and run its code: its environments and
+reward function offline (`ds340w/verify_parent.py`), its own run loop with a
+model (`ds340w/run_parent_live.py`) and its LLM fault judge
+(`ds340w/run_parent_judge.py`). This reverses the note in
+`third_party/tau-bench/SOURCE.md` (2026-10-26) that the project "never re-runs
+the benchmark".
+
+**Why.**
+- The assignment is to verify the implementation of a parent paper, which
+  means running its code, not only reading its data. Of our three parents only
+  τ-bench has code we actually use: the UnlimitedJudge code is gone (D13) and
+  we position against Who&When's methods rather than run them (D9).
+- Our ground truth is τ-bench's reward. Replaying the saved runs through
+  `env.calculate_reward()` checks that label directly, and it found that the
+  current code scores 116 of 1980 saved runs differently from when they were
+  recorded (`docs/parent-verification.md`). We would not have known that from
+  the saved files alone.
+- Running the parent's loop lets us produce fresh runs later if the saved ones
+  turn out to be too few or too noisy for the pilot.
+
+**Consequences.** The saved runs stay the main data and their saved rewards
+stay the labels; every reward difference the replay found is documented.
+Anything that calls a model needs `OPENAI_API_KEY`, prints its estimated cost
+first and caches its answers (`ds340w/pipeline/llm.py`). The pipeline in
+`ds340w/pipeline/` uses the parent's blocks (saved runs, the unchanged
+transcript, the database check, the fault judge) as its baseline so that our
+own blocks can replace them one at a time.
+
+---
+
+## D15. Judge metrics
+**Date:** 2026-12-04
+
+**Decision.** Judges are scored against the database-check outcome with:
+FAR, the share of failed runs the judge approves (already the primary metric
+in `project-design.md`); TAR, the share of successful runs it approves (the
+design's "approval rate of successful runs"); balanced accuracy,
+(TAR + (1 - FAR)) / 2; delta FAR and delta TAR, the change from the original
+version to a rewritten one; and selectivity, delta FAR - delta TAR.
+
+**Why.** The design named FAR but did not define the rest. Balanced accuracy
+is used instead of plain accuracy because pass and fail counts differ.
+Selectivity reads the hypothesis table in one number: positive when polish
+raises approval of failed runs more than of successful ones ("fooled by
+polish"), near zero when both rise together ("likes confident tone").
+
+**Consequences.** Implemented in `ds340w/pipeline/metrics.py` and tested on a
+toy example. Selectivity is our own definition and should be stated as such
+in the report.
 

@@ -19,5 +19,6 @@
 | `policies/airline.md` | `tau_bench/envs/airline/wiki.md` | Airline domain policy shown to the agent |
 
 Files are byte-identical to upstream (see `SHA256SUMS`). Only the two policy
-files were renamed. We did not copy the simulator or agent code: the project
-judges saved runs and never re-runs the benchmark.
+files were renamed. We did not copy the simulator or agent code. Since
+2026-12-04 it is installed from the same commit by
+`ds340w/requirements-taubench.txt` and run (see `docs/decisions.md`, D14).
