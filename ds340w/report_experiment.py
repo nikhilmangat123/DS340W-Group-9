@@ -110,6 +110,11 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def label(category: str) -> str:
+    # failed runs whose writes match failed on required outputs (docs/decisions.md, D24)
+    return "writes correct (missing info)" if category == "writes correct" else category
+
+
 def study2(d: Path) -> int:
     missing = [n for n in STUDY2_NEEDED if not (d / n).is_file()]
     if missing:
@@ -150,12 +155,12 @@ def study2(d: Path) -> int:
         mine = [c for c in cols if c.startswith(judge + " |")]
         print(f"  judge: {judge}")
         report.table(["category", "n"] + [c.split(" | ")[1] for c in mine],
-                     [[r["category"], r["n"], *(f"{float(r[c]):.2f}" if r[c] == r[c] else "-" for c in mine)]
+                     [[label(r["category"]), r["n"], *(f"{float(r[c]):.2f}" if r[c] == r[c] else "-" for c in mine)]
                       for r in types])
     print("H5 by failure type: approval drop, full minus check")
     print()
     report.table(["judge", "category", "n", "full", "check", "drop"],
-                 [[r["judge"], r["category"], r["n"], f"{r['approval_full']:.2f}", f"{r['approval_check']:.2f}",
+                 [[r["judge"], label(r["category"]), r["n"], f"{r['approval_full']:.2f}", f"{r['approval_check']:.2f}",
                    est(r, "drop")] for r in drops])
 
     print("H6: manipulation check for Study 1 (plain vs polished)")
