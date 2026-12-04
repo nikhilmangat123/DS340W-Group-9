@@ -1,34 +1,77 @@
 # `ds340w/`: Group 9 project code
 
-Everything in this directory is written by DS 340W Group 9. It loads the
-τ-bench and Who&When data in `../third_party/`.
+Everything in this directory is written by DS 340W Group 9. It runs the
+parent implementation (τ-bench, installed from GitHub) and loads the τ-bench
+and Who&When data in `../third_party/`.
 
-## Setup (CPU only, no API key)
+## Setup
 
-From the repository root, with Python 3.11 or newer:
+From the repository root, with Python 3.11 or newer (3.12.12 verified):
 
 ```bash
-python3.12 -m venv .venv
+uv venv --seed --python 3.12 .venv      # or: python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -r ds340w/requirements.txt
-```
-
-## Verify the setup
-
-```bash
+pip install -r ds340w/requirements.txt -r ds340w/requirements-taubench.txt
 python ds340w/verify_setup.py
 ```
 
-This checks the τ-bench and Who&When files against their checksums and
-expected counts. It exits non-zero if anything fails and prints no stack
-traces on the happy path.
+`requirements.txt` is what our own code needs (pytest, pyyaml).
+`requirements-taubench.txt` installs tau-bench at commit `59a200c` and pins
+its dependencies. Nothing here needs a GPU. Only `run_parent_live.py`,
+`run_parent_judge.py` and LLM judges in the pipeline need `OPENAI_API_KEY`;
+each prints its estimated cost and call count first and does nothing without
+the key. Keep the key in your shell environment, never in a file in the repo
+(`.env` is ignored by git all the same).
 
-Tests:
+## Verifying the parent implementation
+
+| Script | What it does | API key |
+|---|---|---|
+| `verify_setup.py` | Checksums of `third_party/`, run counts, `tau_bench` imports, retail and airline envs load with `user_strategy="human"` | no |
+| `verify_parent.py` | Runs the next two in order with one summary. The main command. | no |
+| `reproduce_leaderboard.py` | pass^k (k = 1..4) from the four saved files vs the README leaderboard and the paper; also calls the parent's `display_metrics` | no |
+| `replay_rewards.py` | Replays every saved run through the parent env and re-scores it with `env.calculate_reward()`; `--tau-bench-src` replays against another checkout | no |
+| `run_parent_live.py` | `tau_bench.run.run` with gpt-4o-mini on airline tasks 0-9 (`--full` for all 50) | yes |
+| `run_parent_judge.py` | The parent's fault judge (`auto_error_identification.py`) on the first N failed saved runs | yes |
+
+Outputs go to `../results/verification/`, `../results/live/` and
+`../results/parent_judge/`. Results and the explanation of every mismatch are
+in `../docs/parent-verification.md`.
+
+## The pipeline (`ds340w/pipeline/`)
+
+Each block is registered by name and picked from a config file, so the next
+assignment can replace one block at a time.
+
+| Kind | Registered names | Notes |
+|---|---|---|
+| source | `saved_runs`, `matched_pairs`, `live_runs` | built on `agentic.py`; each yields `Item` records with the ground-truth outcome |
+| transform | `identity`; `plain`, `paraphrase`, `polished` | `identity` is the parent setting. The three rewriters have names and an interface (`NarrationRewriter`, which refuses any change to `tool_fingerprint`) but are not written yet; building one raises `NotImplementedError`. |
+| judge | `database_check`, `fault_assignment`; `detection` | `database_check` is the parent's reward (saved, or recomputed by replay). `fault_assignment` is the parent's LLM judge, unchanged. `detection` is the interface for our judge, which will see only the policy and transcript; not written yet. |
+| metric | `pass_hat_k`, `judge_rates`, `polish_effect` | pass^k; FAR, TAR, balanced accuracy; delta FAR, delta TAR, selectivity (definitions in `../docs/decisions.md`, D15) |
+
+```bash
+python ds340w/run_pipeline.py --config configs/parent_baseline.yaml      # no key needed
+python ds340w/run_pipeline.py --config configs/parent_fault_judge.yaml   # LLM judge; skips without a key
+```
+
+A run writes `results/<run_name>/` with a copy of the config, `verdicts.csv`
+and `metrics.csv`. Every model call goes through `pipeline/llm.py`, which
+caches each response under `results/cache/llm/` keyed by the exact request,
+so a rerun of the same config costs nothing. To add a block, subclass the
+interface in the matching module and decorate it with
+`@register("judge", "my_judge")`; it can then be named in a config.
+
+## Tests
 
 ```bash
 python -m pytest ds340w/tests
-python ds340w/tests/test_agentic_data.py     # same tests without pytest
+python ds340w/tests/test_agentic_data.py       # also run without pytest
+python ds340w/tests/test_parent_pipeline.py
 ```
+
+No test calls a model. Tests that need `tau_bench` are skipped if it is not
+installed.
 
 ## Agentic data (parent papers 2 and 3)
 
@@ -51,7 +94,6 @@ agentic.tool_fingerprint(run["traj"])                   # hash of all tool traff
 logs  = agentic.load_whowhen("Hand-Crafted")            # Who&When failure logs
 ```
 
-Everything here uses only the standard library. `dataset_stats.py` counts
-tokens with `tiktoken` if it is installed and otherwise estimates them as
-characters divided by four. Data details are in `../docs/agentic-datasets.md`
-and the experiment plan in `../docs/project-design.md`.
+`agentic.py` uses only the standard library. Data details are in
+`../docs/agentic-datasets.md` and the experiment plan in
+`../docs/project-design.md`.
