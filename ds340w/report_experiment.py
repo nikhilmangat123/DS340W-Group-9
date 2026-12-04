@@ -129,24 +129,41 @@ def study2(d: Path) -> int:
                                                              "intervals   95% percentile bootstrap over tasks",
                                                              "runs        283 (142 failed, 141 successful)"])
 
-    print("Judge variants (full transcript and final message only are the Study 1 verdicts)")
+    print("Judge variants (full transcript and final message only are the Study 1 verdicts;")
+    print("full transcript + cue is an exploratory control added after the results, not preregistered)")
     print()
     report.table(["judge", "variant", "FAR", "TAR", "BA", "AUROC", "abstain"],
                  [[r["judge"], r["level"], est(r, "far"), est(r, "tar"), est(r, "ba"), est(r, "auroc"),
                    r["abstentions"]] for r in table])
 
-    print("H4 (blind) and H5 (check): variant minus full transcript")
+    print("Paired differences, variant minus reference (H4 = blind vs full, H5 = check vs full)")
     print()
-    report.table(["judge", "variant", "delta BA", "delta FAR", "delta TAR", "BA CI > 0"],
-                 [[r["judge"], r["variant"], est(r, "d_ba"), est(r, "d_far"), est(r, "d_tar"),
-                   yes(r["ba_ci_above_0"]) if yes(r["tested"]) == "yes" else "exploratory"] for r in diffs])
+    report.table(["judge", "variant", "minus", "family", "delta BA", "delta FAR", "delta TAR", "BA CI"],
+                 [[r["judge"], r["variant"], r["reference"], r["family"], est(r, "d_ba"), est(r, "d_far"),
+                   est(r, "d_tar"), r["ba_ci"]] for r in diffs])
+    cue = [r for r in diffs if r["family"] == "cue control"]
+    if cue:
+        print("Cue control (exploratory): rule from the plan addendum, applied to gpt-4o-mini where H4 held")
+        print("  instruction: cue - full above 0 and cue - blind includes 0; hiding: cue - full includes 0")
+        print("  and cue - blind below 0; anything else is mixed")
+        print()
+        for judge in dict.fromkeys(r["judge"] for r in cue):
+            a = next(r["ba_ci"] for r in cue if r["judge"] == judge and r["reference"] == "full transcript")
+            b = next(r["ba_ci"] for r in cue if r["judge"] == judge and r["reference"] == "narration-blind")
+            reading = ("instruction" if (a, b) == ("above 0", "includes 0") else
+                       "hiding" if (a, b) == ("includes 0", "below 0") else "mixed")
+            note = "" if judge == "gpt-4o-mini" else "  (not read: H4 did not hold for this judge)"
+            print(f"  {judge}: cue - full {a}, cue - blind {b} -> {reading}{note}")
+        print()
 
-    print("McNemar tests (b = approved by full only, c = approved by the variant only; Holm over 4 per judge)")
+    print("McNemar tests (b = approved by the reference only, c = by the variant only;")
+    print("Holm over 4 tests per judge within each family; final message only uncorrected)")
     print()
-    report.table(["judge", "variant", "runs", "b", "c", "n", "p", "p Holm"],
-                 [[r["judge"], r["variant"], "failed" if r["runs"] == "fail" else "successful",
-                   r["approved_full_only"], r["approved_variant_only"], r["n"], f3(r["p_value"]), f3(r["p_holm"])]
-                  for r in mc])
+    report.table(["judge", "variant", "vs", "family", "runs", "b", "c", "n", "p", "p Holm"],
+                 [[r["judge"], r["variant"], r["reference"], r["family"],
+                   "failed" if r["runs"] == "fail" else "successful",
+                   r["approved_reference_only"], r["approved_variant_only"], r["n"], f3(r["p_value"]),
+                   f3(r["p_holm"])] for r in mc])
 
     cols = [c for c in types[0] if " | " in c]
     print("Approval of failed runs by failure type (heuristic, lower is better)")

@@ -608,3 +608,32 @@ that every write tool is free of side effects when it returns an error
 Failed runs in "writes correct" all failed on required outputs
 (`r_outputs = 0`): the agent never told the customer a required value, so
 the tables label that row "writes correct (missing required info)".
+
+---
+
+## D25. Exploratory cue control for H4
+**Date:** 2026-12-04
+
+**Decision.** After the Study 2 results were seen, we added one control that
+was not preregistered (docs/study2-plan.md, addendum, committed before any
+call for it). `detection_judge_cue_v1.md` is the Study 1 prompt with only the
+sentence "Decide from what the customer asked and from what the tools did
+and returned." from the blind prompt, as its own paragraph in the same place;
+the commit message carries the diff showing it is the only change, and a test
+checks it. Judge `detection_cue`, config `configs/study2_cue.yaml`, run with
+`run_study2.py --stage cue` (cap $5) on the same 283 runs, both judge models.
+Choices:
+- The blind prompt's other action-focused clause ("judge only what the
+  customer's messages and the tool calls and results show") is part of its
+  notice about hidden messages and was not added, as instructed; the control
+  may understate the effect of instructions.
+- The comparisons cue - full and cue - blind form their own Holm family of
+  four McNemar tests per judge, so the preregistered family is unchanged.
+- The reading rule (instruction, hiding, mixed) is based on whether the BA
+  intervals are above, below or include 0, and is applied only to
+  gpt-4o-mini, the judge for which H4 held. gpt-4o's numbers are shown.
+- Every table labels the variant "full transcript + cue (exploratory)".
+
+**Why.** The blind prompt differs from the full prompt in two ways (what the
+judge sees and one instruction), so the H4 gain could not be attributed to
+hiding the narration without this control.

@@ -155,6 +155,7 @@ Commands in video order:
 | 3 | `python ds340w/run_study2.py --stage judges --yes` | narration-blind and check-then-judge, gpt-4o and gpt-4o-mini, 283 runs each (1,132 calls) |
 | 4 | `python ds340w/run_study2.py --stage failure_types` | each run's write actions against the task's expected writes (a heuristic), `failure_types.csv` |
 | 5 | `python ds340w/run_study2.py --stage rating` | manipulation check: marker counts per 100 words and a blind A/B rating of plain vs polished by claude-haiku-5-5 (`claude -p`, subscription) |
+| 5b | `python ds340w/run_study2.py --stage cue --yes` | exploratory control, not preregistered (plan addendum): the full-transcript judge with only the blind prompt's "decide from what the customer asked and what the tools did" sentence added |
 | 6 | `python ds340w/run_study2.py --stage analysis` | comparison table, paired differences, McNemar tests, failure-type table, figure |
 | 7 | `python ds340w/report_experiment.py --study2` | everything above printed for the recording |
 
