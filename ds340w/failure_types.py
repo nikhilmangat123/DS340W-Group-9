@@ -170,11 +170,11 @@ def write_csv(item_ids, path):
     return rows
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verdicts", type=Path, default=VERDICTS_CSV)
     ap.add_argument("--out", type=Path, default=report.RESULTS_DIR / "experiment" / "study2" / "failure_types.csv")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     rows = write_csv(judged_item_ids(args.verdicts), args.out)
     report.header("Failure types from write actions",

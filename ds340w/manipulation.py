@@ -317,12 +317,12 @@ def write_report(out_dir, lexical: dict, rating: dict | None) -> Path:
     return path
 
 
-def main() -> int:
+def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", required=True)
     ap.add_argument("--verdicts", default=str(VERDICTS))
     ap.add_argument("--rate", action="store_true", help="also run the blind pairwise rating (60 model calls)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     ids = judged_ids(args.verdicts)
     texts, missing = load_texts(ids)
