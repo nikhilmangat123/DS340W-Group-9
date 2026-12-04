@@ -84,13 +84,21 @@ def test_identity_keeps_tool_fingerprint():
     assert out.traj == item.traj and out.version == "original"
 
 
-def test_unwritten_blocks_raise():
-    for kind, name in (("transform", "plain"), ("transform", "paraphrase"), ("transform", "polished"), ("judge", "detection")):
-        try:
-            registry.build(kind, name)
-            raise AssertionError(f"{kind} {name} should not be implemented yet")
-        except NotImplementedError:
-            pass
+class UnusedCLI:
+    model, calls = "fake", 0
+
+    def run(self, system, prompt, schema):
+        raise AssertionError("the rewriter should not call the CLI when it is built")
+
+
+def test_experiment_blocks_registered():
+    from ds340w.pipeline import rewriter  # noqa: F401  (registers the rewriters)
+    assert {"plain", "paraphrase", "polished"} <= set(registry.names("transform"))
+    assert "detection" in registry.names("judge")
+    with tempfile.TemporaryDirectory() as d:
+        cli = UnusedCLI()
+        t = registry.build("transform", "plain", cli=cli, cache_dir=Path(d))
+        assert t.name == "plain" and t.cli is cli and cli.calls == 0
 
 
 def test_judge_metrics_toy():
