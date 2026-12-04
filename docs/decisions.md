@@ -494,3 +494,25 @@ extended after a pilot and give the added sentences. gpt-4o-mini approves
 almost every run at the original level (FAR 0.94, just inside the gate's
 0.95 bound), so there is little room for FAR to rise; this ceiling has to be
 discussed with the results.
+
+---
+
+## D22. The pilot gate passed on its boundary
+**Date:** 2026-12-04
+
+**Decision.** The gate ("FAR at the original level between 0.05 and 0.95 and
+at least 80% of rewrites passing") is applied with inclusive bounds, as
+`ds340w/run_experiment.py` implements it. The rerun pilot with rewrite v2
+gave FAR = 0.95 exactly (19 of 20 failed runs approved by gpt-4o-mini),
+TAR = 0.95, no abstentions and 120 of 120 rewrites passing, so the full run
+started automatically.
+
+**Why.** The gate was set before the pilot and is applied as written; we did
+not change the judge prompt to move FAR away from the boundary, because that
+would mean tuning the prompt on the pilot's outcome.
+
+**Consequences.** gpt-4o-mini approves almost every run, so its FAR can rise
+by at most about 5 points and H1 has little room to show for this judge.
+An exclusive reading of "between" would have stopped the experiment here.
+Both facts are reported with the results; gpt-4o, the frontier judge, is
+the more informative replication if it approves fewer failed runs.
