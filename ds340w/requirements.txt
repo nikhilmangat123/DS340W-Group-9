@@ -2,7 +2,14 @@
 #
 # pytest runs the tests in ds340w/tests (they also run as plain scripts).
 # pyyaml reads the pipeline configs in configs/.
+# numpy, scipy, pandas, statsmodels and matplotlib are for the experiment
+# analysis (ds340w/analysis.py).
 # tiktoken is optional: dataset_stats.py and the cost estimates use it for
 # token counts if present (it comes with requirements-taubench.txt).
 pytest==9.2.0
 pyyaml==6.0.4
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+statsmodels==0.15.0
+matplotlib==3.11.2
