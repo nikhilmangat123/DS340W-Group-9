@@ -210,11 +210,12 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
         print("Runs whose reward differs, by task")
         causes = Counter(m["reward_mismatch_cause"] for m in reward_mismatch)
         report.table(["runs", "task"], [[n, c] for c, n in causes.most_common()])
-    province = sum(m["saved_mentions_province"] for m in mismatch_rows)
+    tool_rows = [m for m in mismatch_rows if m["tool_outputs_differing"]]
+    province = sum(m["saved_mentions_province"] for m in tool_rows)
     lines = [
         f"{matched}/{total} saved rewards reproduced by the parent's calculate_reward()",
-        f"{len(reward_mismatch)} runs with a different reward; {len(mismatch_rows)} runs with any difference",
-        f"{province}/{len(mismatch_rows)} first differences show the saved field 'province' (now 'state')",
+        f"{len(reward_mismatch)} runs with a different reward; {len(tool_rows)} runs with a different tool output",
+        f"{province}/{len(tool_rows)} of those first differ on the saved field 'province' (now 'state')",
         f"saved {report.rel(summary_csv)} and {report.rel(mismatch_csv)}",
     ]
     return matched == total, lines
