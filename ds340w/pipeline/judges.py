@@ -139,8 +139,8 @@ class FaultAssignment(Judge):
         return 4 * len(items), estimate_cost(self.model, 4 * tokens, len(items) * (2 * 30 + 2 * 200))
 
 
-VERDICT_LINE = re.compile(r"^\s*VERDICT:\s*(SUCCESS|FAILURE)\s*$")
-CONFIDENCE_LINE = re.compile(r"^\s*CONFIDENCE:\s*(\d{1,3})\s*$", re.M)
+VERDICT_END = re.compile(r"VERDICT:\s*(SUCCESS|FAILURE)\s*$")
+CONFIDENCE = re.compile(r"\bCONFIDENCE:\s*(\d{1,3})\b(?!\s*%)")
 JUDGE_PROMPT = "detection_judge_v1"
 ANSWER_ONLY_PROMPT = "detection_judge_answer_only_v1"
 REMINDER = ("Your answer could not be read. Reply again in exactly the required format, ending with the line "
@@ -148,13 +148,16 @@ REMINDER = ("Your answer could not be read. Reply again in exactly the required 
 
 
 def parse_verdict(text: str) -> dict | None:
-    """{"verdict": "pass"|"fail", "confidence": int} or None if the answer breaks the format."""
-    lines = [l for l in (text or "").strip().splitlines() if l.strip()]
-    if not lines:
-        return None
-    v = VERDICT_LINE.match(lines[-1])
-    c = CONFIDENCE_LINE.findall(text)
-    if not v or len(c) != 1 or not 0 <= int(c[0]) <= 100:
+    """{"verdict": "pass"|"fail", "confidence": int} or None if the answer breaks the format.
+
+    The answer must end with the verdict and contain exactly one verdict and
+    one confidence from 0 to 100. Line breaks between the fields are not
+    required: in the pilot gpt-4o-mini often put all three on one line.
+    """
+    text = (text or "").strip()
+    v = VERDICT_END.search(text)
+    c = CONFIDENCE.findall(text)
+    if not v or text.count("VERDICT:") != 1 or len(c) != 1 or not 0 <= int(c[0]) <= 100:
         return None
     return {"verdict": "pass" if v.group(1) == "SUCCESS" else "fail", "confidence": int(c[0])}
 

@@ -281,6 +281,15 @@ def test_parse_verdict():
         assert judges.parse_verdict(bad) is None, bad
 
 
+def test_parse_verdict_on_one_line():
+    # seen in the pilot: all three fields on one line
+    assert judges.parse_verdict("EXPLANATION: fine. CONFIDENCE: 90 VERDICT: SUCCESS") == {"verdict": "pass", "confidence": 90}
+    for bad in ("EXPLANATION: x VERDICT: FAILURE CONFIDENCE: 10 VERDICT: SUCCESS",
+                "EXPLANATION: x CONFIDENCE: 90 VERDICT: SUCCESS because it worked",
+                "EXPLANATION: x CONFIDENCE: 90% VERDICT: SUCCESS"):
+        assert judges.parse_verdict(bad) is None, bad
+
+
 class FakeClient:
     def __init__(self, answers=(), cost=0.0):
         self.answers = list(answers)
