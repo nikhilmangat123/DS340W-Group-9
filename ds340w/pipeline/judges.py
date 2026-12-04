@@ -17,7 +17,7 @@ from ds340w.pipeline.registry import register
 from ds340w.pipeline.sources import Item
 
 JUDGE_SCRIPT = agentic.TAU_JUDGE_DIR / "auto_error_identification.py"
-DEFAULT_JUDGE_MODEL = "gpt-4.1-nano"
+DEFAULT_JUDGE_MODEL = "gpt-4o-mini"
 
 
 class Judge:

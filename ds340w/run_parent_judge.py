@@ -31,8 +31,8 @@ def main() -> int:
     ap.add_argument("--agent-model", default="gpt-4o", choices=["gpt-4o", "claude-3.5-sonnet"])
     ap.add_argument("--domain", default="retail", choices=["retail", "airline"])
     ap.add_argument("--judge-model", default=None,
-                    help="judge model (default gpt-4.1-nano, the cheapest OpenAI model that accepts the "
-                         "parent's temperature and JSON settings in litellm's price table)")
+                    help="judge model (default gpt-4o-mini, a cheap OpenAI model that is still served "
+                         "and accepts the parent's temperature and JSON settings)")
     ap.add_argument("--yes", action="store_true", help="allow the paid calls without asking")
     args = ap.parse_args()
 

@@ -144,11 +144,13 @@ with a key, so there are no results for them yet.
   went through the parent's loop, the results file and our report.
 - `ds340w/run_parent_judge.py` runs `fault_assignment_analysis` and
   `fault_type_analysis` from `auto_error_identification.py`, unchanged, on the
-  first 10 failed GPT-4o retail runs. Default judge model: gpt-4.1-nano, the
-  cheapest OpenAI model in litellm's table that accepts the parent's request
-  (gpt-5-nano is cheaper but rejects the temperature the parent always sends).
-  Estimate: at most 40 calls, about $0.01. With a stub client in place of the
-  model the whole path runs offline (a test does this).
+  first 10 failed GPT-4o retail runs. Default judge model: gpt-4o-mini, the
+  same model as the live check. gpt-4.1-nano would cost less, but OpenAI shut
+  it down on 2026-10-23; gpt-5-nano costs less too but rejects the temperature
+  the parent always sends. gpt-4o-mini is served until 2027-01-14, so the
+  default has to change again before then. Estimate: at most 40 calls, about
+  $0.02. With a stub client in place of the model the whole path runs offline
+  (a test does this).
 
 Things we noticed in the parent's judge, which we keep as they are:
 
