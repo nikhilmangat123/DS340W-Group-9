@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import sys
 import threading
 import time
@@ -73,6 +74,13 @@ def confirm_spend(calls: int, cost: float, yes: bool = False, note: str = "befor
     return input("  Proceed? [y/N] ").strip().lower() == "y"
 
 
+def retry_wait(message: str, attempt: int) -> float:
+    # OpenAI says how long to wait ("try again in 1.019s"); otherwise back off, up to a minute
+    m = re.search(r"try again in (\d+(?:\.\d+)?)(ms|s)", message)
+    hint = (float(m.group(1)) / (1000 if m.group(2) == "ms" else 1)) if m else 0.0
+    return max(hint, min(60.0, 2.0 * 2 ** attempt)) + random.random() * 2
+
+
 @dataclass
 class LLMClient:
     cache_dir: Path = CACHE_DIR
@@ -115,17 +123,17 @@ class LLMClient:
             self.cost += cost
         return content
 
-    def _complete(self, litellm, kwargs: dict, tries: int = 8):
+    def _complete(self, litellm, kwargs: dict, tries: int = 15):
         # rate limits and server hiccups are retried with growing waits; a failed try costs nothing
         transient = (litellm.RateLimitError, litellm.APIConnectionError, litellm.Timeout,
                      litellm.ServiceUnavailableError, litellm.InternalServerError)
         for k in range(tries):
             try:
                 return litellm.completion(**kwargs)
-            except transient:
+            except transient as exc:
                 if k == tries - 1:
                     raise
-                time.sleep(min(60.0, 2.0 * 2 ** k) + random.random())
+                time.sleep(retry_wait(str(exc), k))
 
     def stats(self) -> str:
         return f"{self.calls} API calls, {self.cache_hits} answered from cache, ${self.cost:.4f} spent"

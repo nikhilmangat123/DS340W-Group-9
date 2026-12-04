@@ -23,6 +23,7 @@ judges:
     label: detection_gpt4o
     model: gpt-4o-2024-08-06
     view: full
+    workers: 4           # gpt-4o has a 450k tokens/min limit; 8 workers kept hitting it
   - name: detection
     label: detection_gpt4o_mini
     model: gpt-4o-mini-2024-07-18

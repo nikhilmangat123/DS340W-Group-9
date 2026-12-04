@@ -438,7 +438,7 @@ if "fake_judge" not in registry.names("judge"):
 def pipeline_cfg(fail_id):
     return {"run_name": "test_experiment", "source": {"name": "matched_pairs", "limit": 3},
             "transforms": ["identity", {"name": "fake_upper", "fail_id": fail_id}],
-            "judges": [{"name": "fake_judge", "label": "j1"}], "metrics": ["judge_rates"]}
+            "judges": [{"name": "fake_judge", "label": "j1", "workers": 2}], "metrics": ["judge_rates"]}
 
 
 def test_pipeline_drops_failed_rewrites_everywhere():

@@ -102,7 +102,8 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
     for spec in cfg["judges"]:
         name = registry.spec_name(spec)
         label = spec.get("label", name) if isinstance(spec, dict) else name
-        spec = {k: v for k, v in spec.items() if k != "label"} if isinstance(spec, dict) else spec
+        workers = spec.get("workers", cfg.get("workers", 8)) if isinstance(spec, dict) else cfg.get("workers", 8)
+        spec = {k: v for k, v in spec.items() if k not in ("label", "workers")} if isinstance(spec, dict) else spec
         cls = registry.get("judge", name)
         judge = registry.build("judge", spec, client=client) if cls.needs_llm else registry.build("judge", spec)
         if cls.needs_llm:
@@ -116,7 +117,7 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
                 continue
         t0 = time.time()
         try:
-            verdicts = judge_all(judge, versions, cfg.get("workers", 8) if cls.needs_llm else 1, client, cap)
+            verdicts = judge_all(judge, versions, workers if cls.needs_llm else 1, client, cap)
         except NoAPIKey as exc:
             print(f"  judge       {label}: stopped, {exc}")
             continue

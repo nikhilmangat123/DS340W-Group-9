@@ -67,6 +67,13 @@ def test_other_errors_are_not_retried():
         assert state["calls"] == 1
 
 
+def test_wait_follows_the_server_hint():
+    msg = "Rate limit reached ... Please try again in 7.5s. Visit ..."
+    assert 7.5 <= llm.retry_wait(msg, 0) <= 9.5
+    assert 2.0 <= llm.retry_wait("try again in 300ms", 0) <= 4.0
+    assert 60.0 <= llm.retry_wait("no hint", 10) <= 62.0
+
+
 if __name__ == "__main__":
     import inspect
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
