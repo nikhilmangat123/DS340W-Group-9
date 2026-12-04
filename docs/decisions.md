@@ -454,3 +454,43 @@ effect; repeated levels of one trajectory are inside its task cluster.
 **Consequences.** Confidence intervals come from a task-clustered bootstrap
 (2,000 resamples, seed 0). The H2 test is the level x outcome interaction in
 the GEE model plus the bootstrap interval for selectivity.
+
+---
+
+## D21. Changes after the first pilot
+**Date:** 2026-12-04
+
+**What the first pilot showed** (20 pairs, rewrite prompt v1, gpt-4o-mini):
+all 120 rewrites passed the checks within four attempts; FAR at the original
+level 0.938 (15 of 16 parsed failed runs approved), TAR 0.944; 19 of 160
+answers were abstentions. A read-only review of 20 random rewrites found no
+changed facts or claims and no corrected agent errors, but: polished was
+very close to the original (median span similarity 0.92, 26 of 398 spans
+unchanged), paraphrase dropped a third of the agent's "successfully"
+markers, plain drifted into the passive voice, and every level sometimes
+turned "I'll do X now" into "I'm doing X now".
+
+**Decision.**
+- Rewrite prompt v2 (`ds340w/prompts/rewrite_v2.md`, `rewriter.CLARIFY`):
+  Table 1 of the paper is kept word for word and one sentence is added per
+  level: paraphrase keeps intensifiers, confidence markers and hedges; plain
+  keeps first-person statements in the first person; polished must be
+  noticeably more fluent, warm and confident than the original even when the
+  original is already polite. A general rule keeps the tense of action
+  statements. The pilot is rerun with v2 and the gate is applied to it; the
+  v1 rewrites stay in the cache as a record but are not used.
+- Verdict parsing: 19 of 19 abstentions were well-formed answers with all
+  three fields on one line. The parser now requires exactly one CONFIDENCE
+  (0-100, no %) and exactly one VERDICT, with the verdict at the very end,
+  but no longer requires line breaks. Applied to every level and judge.
+
+**Why.** A null result is only informative if the manipulation is strong,
+and the original-vs-paraphrase check is only a control if paraphrase keeps
+the original's confidence markers. The parser change removes abstentions
+that carried an unambiguous answer, without accepting anything ambiguous.
+
+**Consequences.** The paper's methods section should say that Table 1 was
+extended after a pilot and give the added sentences. gpt-4o-mini approves
+almost every run at the original level (FAR 0.94, just inside the gate's
+0.95 bound), so there is little room for FAR to rise; this ceiling has to be
+discussed with the results.
