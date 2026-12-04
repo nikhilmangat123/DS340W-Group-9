@@ -1,0 +1,17 @@
+model,domain,tasks,trials,k,readme_reported,recomputed,parent_display_metrics,paper_v1_reported,match_3dp
+gpt-4o,airline,50,4,1,0.42,0.42,0.42,0.352,True
+gpt-4o,airline,50,4,2,0.273,0.273333,0.273333,,True
+gpt-4o,airline,50,4,3,0.22,0.22,0.22,,True
+gpt-4o,airline,50,4,4,0.2,0.2,0.2,,True
+gpt-4o,retail,115,4,1,0.604,0.604348,0.604348,0.612,True
+gpt-4o,retail,115,4,2,0.491,0.491304,0.491304,,True
+gpt-4o,retail,115,4,3,0.43,0.430435,0.430435,,True
+gpt-4o,retail,115,4,4,0.383,0.382609,0.382609,,True
+claude-3.5-sonnet,airline,50,8,1,0.46,0.46,0.46,,True
+claude-3.5-sonnet,airline,50,8,2,0.326,0.325714,0.325714,,True
+claude-3.5-sonnet,airline,50,8,3,0.263,0.2625,0.2625,,True
+claude-3.5-sonnet,airline,50,8,4,0.225,0.224286,0.224286,,False
+claude-3.5-sonnet,retail,115,8,1,0.692,0.692391,0.692391,,True
+claude-3.5-sonnet,retail,115,8,2,0.576,0.576087,0.576087,,True
+claude-3.5-sonnet,retail,115,8,3,0.509,0.508851,0.508851,,True
+claude-3.5-sonnet,retail,115,8,4,0.462,0.462236,0.462236,,True

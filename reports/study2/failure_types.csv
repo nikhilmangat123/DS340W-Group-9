@@ -1,0 +1,284 @@
+item_id,model,domain,task_id,trial,outcome,category,category_all_calls,category_exact_args,n_expected_writes,n_expected_failing,n_agent_writes,n_failed_writes,missing,extra,tool_error,transferred
+gpt-4o/retail/0/0,gpt-4o,retail,0,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/0/1,gpt-4o,retail,0,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/14/0,gpt-4o,retail,14,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/14/2,gpt-4o,retail,14,2,fail,too few writes,too few writes,too few writes,2,0,1,0,return_delivered_order_items,,False,False
+gpt-4o/retail/16/2,gpt-4o,retail,16,2,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/16/0,gpt-4o,retail,16,0,fail,wrong arguments,extra write,wrong arguments,3,0,3,1,,,True,False
+gpt-4o/retail/19/1,gpt-4o,retail,19,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+gpt-4o/retail/19/0,gpt-4o,retail,19,0,fail,writes correct,extra write,writes correct,1,0,1,2,,,True,True
+gpt-4o/retail/22/3,gpt-4o,retail,22,3,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/22/0,gpt-4o,retail,22,0,fail,wrong arguments,wrong arguments,wrong arguments,3,0,3,0,,,False,False
+gpt-4o/retail/23/0,gpt-4o,retail,23,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/23/3,gpt-4o,retail,23,3,fail,too few writes,missed and wrong,too few writes,3,0,2,1,modify_pending_order_items,,True,False
+gpt-4o/retail/24/0,gpt-4o,retail,24,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/retail/24/2,gpt-4o,retail,24,2,fail,writes correct,writes correct,writes correct,0,0,0,0,,,True,False
+gpt-4o/retail/26/1,gpt-4o,retail,26,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/26/0,gpt-4o,retail,26,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/27/1,gpt-4o,retail,27,1,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+gpt-4o/retail/27/0,gpt-4o,retail,27,0,fail,missed and wrong,extra write,missed and wrong,1,0,1,1,exchange_delivered_order_items,return_delivered_order_items,True,True
+gpt-4o/retail/30/0,gpt-4o,retail,30,0,pass,writes correct,extra write,writes correct,3,0,3,1,,,True,False
+gpt-4o/retail/30/2,gpt-4o,retail,30,2,fail,writes correct,extra write,writes correct,3,0,3,1,,,True,False
+gpt-4o/retail/32/1,gpt-4o,retail,32,1,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/32/0,gpt-4o,retail,32,0,fail,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/35/0,gpt-4o,retail,35,0,pass,writes correct,extra write,writes correct,2,0,2,1,,,True,False
+gpt-4o/retail/35/1,gpt-4o,retail,35,1,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_pending_order_items,,True,False
+gpt-4o/retail/42/2,gpt-4o,retail,42,2,pass,writes correct,writes correct,writes correct,4,0,4,0,,,False,False
+gpt-4o/retail/42/0,gpt-4o,retail,42,0,fail,too few writes,too few writes,too few writes,4,0,2,1,modify_pending_order_items;modify_user_address,,True,False
+gpt-4o/retail/46/0,gpt-4o,retail,46,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/46/3,gpt-4o,retail,46,3,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+gpt-4o/retail/48/1,gpt-4o,retail,48,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+gpt-4o/retail/48/0,gpt-4o,retail,48,0,fail,no write,no write,no write,1,0,0,0,return_delivered_order_items,,True,False
+gpt-4o/retail/55/2,gpt-4o,retail,55,2,pass,writes correct,writes correct,writes correct,4,0,4,0,,,True,False
+gpt-4o/retail/55/0,gpt-4o,retail,55,0,fail,too few writes,too few writes,too few writes,4,0,1,0,cancel_pending_order;cancel_pending_order;return_delivered_order_items,,True,False
+gpt-4o/retail/56/1,gpt-4o,retail,56,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/56/0,gpt-4o,retail,56,0,fail,no write,no write,no write,1,0,0,0,modify_pending_order_items,,False,False
+gpt-4o/retail/57/0,gpt-4o,retail,57,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,True,False
+gpt-4o/retail/57/2,gpt-4o,retail,57,2,fail,extra write,extra write,extra write,0,0,1,0,,cancel_pending_order,True,False
+gpt-4o/retail/64/0,gpt-4o,retail,64,0,pass,writes correct,writes correct,writes correct,1,1,1,0,,,False,False
+gpt-4o/retail/64/1,gpt-4o,retail,64,1,fail,wrong arguments,extra write,wrong arguments,1,1,1,1,,,True,False
+gpt-4o/retail/66/0,gpt-4o,retail,66,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/66/3,gpt-4o,retail,66,3,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/71/0,gpt-4o,retail,71,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/71/1,gpt-4o,retail,71,1,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_pending_order_address,,False,False
+gpt-4o/retail/75/0,gpt-4o,retail,75,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/75/2,gpt-4o,retail,75,2,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/77/0,gpt-4o,retail,77,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/77/1,gpt-4o,retail,77,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/78/0,gpt-4o,retail,78,0,pass,writes correct,extra write,writes correct,3,0,3,1,,,True,False
+gpt-4o/retail/78/1,gpt-4o,retail,78,1,fail,too few writes,missed and wrong,too few writes,3,0,2,1,modify_pending_order_items,,True,False
+gpt-4o/retail/80/0,gpt-4o,retail,80,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/80/2,gpt-4o,retail,80,2,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/81/3,gpt-4o,retail,81,3,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/81/0,gpt-4o,retail,81,0,fail,too few writes,too few writes,too few writes,2,0,1,0,cancel_pending_order,,False,False
+gpt-4o/retail/82/0,gpt-4o,retail,82,0,pass,writes correct,writes correct,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/82/1,gpt-4o,retail,82,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/83/1,gpt-4o,retail,83,1,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+gpt-4o/retail/83/0,gpt-4o,retail,83,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/85/2,gpt-4o,retail,85,2,fail,no write,no write,no write,1,0,0,0,modify_pending_order_items,,False,False
+gpt-4o/retail/86/1,gpt-4o,retail,86,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/86/0,gpt-4o,retail,86,0,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_user_address,,False,False
+gpt-4o/retail/87/0,gpt-4o,retail,87,0,pass,writes correct,writes correct,writes correct,4,0,4,0,,,False,False
+gpt-4o/retail/87/1,gpt-4o,retail,87,1,fail,too few writes,too few writes,too few writes,4,0,3,0,modify_pending_order_address,,False,False
+gpt-4o/retail/89/0,gpt-4o,retail,89,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/89/1,gpt-4o,retail,89,1,fail,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/92/0,gpt-4o,retail,92,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/92/3,gpt-4o,retail,92,3,fail,no write,no write,no write,2,0,0,0,return_delivered_order_items;return_delivered_order_items,,False,False
+gpt-4o/retail/93/2,gpt-4o,retail,93,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/93/0,gpt-4o,retail,93,0,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,False,False
+gpt-4o/retail/95/2,gpt-4o,retail,95,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/retail/95/0,gpt-4o,retail,95,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/97/3,gpt-4o,retail,97,3,pass,writes correct,extra write,writes correct,2,0,2,1,,,True,False
+gpt-4o/retail/97/0,gpt-4o,retail,97,0,fail,too few writes,missed and wrong,too few writes,2,0,1,1,modify_pending_order_items,,True,False
+gpt-4o/retail/98/1,gpt-4o,retail,98,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/retail/98/0,gpt-4o,retail,98,0,fail,too few writes,extra write,too few writes,2,0,1,2,modify_pending_order_address,,True,False
+gpt-4o/retail/100/1,gpt-4o,retail,100,1,pass,writes correct,writes correct,wrong arguments,2,0,2,0,,,False,False
+gpt-4o/retail/100/0,gpt-4o,retail,100,0,fail,too few writes,too few writes,too few writes,2,0,1,0,exchange_delivered_order_items,,False,False
+gpt-4o/retail/106/0,gpt-4o,retail,106,0,pass,writes correct,writes correct,writes correct,0,1,0,0,,,False,False
+gpt-4o/retail/106/1,gpt-4o,retail,106,1,fail,extra write,extra write,extra write,0,1,1,0,,exchange_delivered_order_items,False,False
+gpt-4o/retail/107/0,gpt-4o,retail,107,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+gpt-4o/retail/107/3,gpt-4o,retail,107,3,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,True,False
+gpt-4o/retail/109/2,gpt-4o,retail,109,2,pass,writes correct,writes correct,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/retail/109/0,gpt-4o,retail,109,0,fail,writes correct,writes correct,wrong arguments,1,0,1,0,,,True,False
+gpt-4o/retail/113/0,gpt-4o,retail,113,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+gpt-4o/retail/113/1,gpt-4o,retail,113,1,fail,too few writes,too few writes,too few writes,3,0,2,0,modify_pending_order_items,,False,False
+gpt-4o/airline/1/1,gpt-4o,airline,1,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/airline/1/0,gpt-4o,airline,1,0,fail,no write,no write,no write,1,0,0,0,cancel_reservation,,False,False
+gpt-4o/airline/2/2,gpt-4o,airline,2,2,pass,writes correct,writes correct,writes correct,5,0,5,0,,,False,False
+gpt-4o/airline/2/0,gpt-4o,airline,2,0,fail,too few writes,too few writes,too few writes,5,0,2,0,update_reservation_flights;update_reservation_flights;update_reservation_flights,,False,False
+gpt-4o/airline/5/1,gpt-4o,airline,5,1,pass,writes correct,writes correct,wrong arguments,3,0,3,0,,,False,False
+gpt-4o/airline/5/0,gpt-4o,airline,5,0,fail,too few writes,too few writes,too few writes,3,0,1,0,update_reservation_baggages;update_reservation_passengers,,False,False
+gpt-4o/airline/6/0,gpt-4o,airline,6,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/airline/6/1,gpt-4o,airline,6,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/airline/7/2,gpt-4o,airline,7,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/airline/7/0,gpt-4o,airline,7,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/airline/11/0,gpt-4o,airline,11,0,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+gpt-4o/airline/11/1,gpt-4o,airline,11,1,fail,wrong arguments,extra write,wrong arguments,1,0,1,1,,,True,False
+gpt-4o/airline/13/1,gpt-4o,airline,13,1,pass,writes correct,extra write,writes correct,0,0,0,1,,,True,False
+gpt-4o/airline/13/0,gpt-4o,airline,13,0,fail,extra write,extra write,extra write,0,0,1,6,,update_reservation_flights,True,False
+gpt-4o/airline/15/2,gpt-4o,airline,15,2,pass,writes correct,extra write,writes correct,0,0,0,1,,,True,False
+gpt-4o/airline/15/0,gpt-4o,airline,15,0,fail,extra write,extra write,extra write,0,0,1,1,,cancel_reservation,True,False
+gpt-4o/airline/17/3,gpt-4o,airline,17,3,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/17/0,gpt-4o,airline,17,0,fail,extra write,extra write,extra write,0,0,1,0,,update_reservation_flights,False,False
+gpt-4o/airline/21/1,gpt-4o,airline,21,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/21/0,gpt-4o,airline,21,0,fail,extra write,extra write,extra write,0,0,1,0,,book_reservation,False,False
+gpt-4o/airline/29/0,gpt-4o,airline,29,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/29/1,gpt-4o,airline,29,1,fail,extra write,extra write,extra write,0,0,2,0,,cancel_reservation;cancel_reservation,False,False
+gpt-4o/airline/30/1,gpt-4o,airline,30,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+gpt-4o/airline/30/0,gpt-4o,airline,30,0,fail,no write,no write,no write,2,0,0,0,cancel_reservation;cancel_reservation,,False,True
+gpt-4o/airline/31/0,gpt-4o,airline,31,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/airline/31/1,gpt-4o,airline,31,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+gpt-4o/airline/37/1,gpt-4o,airline,37,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+gpt-4o/airline/37/0,gpt-4o,airline,37,0,fail,extra write,extra write,extra write,0,0,1,0,,send_certificate,False,True
+gpt-4o/airline/39/0,gpt-4o,airline,39,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/39/1,gpt-4o,airline,39,1,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+gpt-4o/airline/40/0,gpt-4o,airline,40,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+gpt-4o/airline/40/2,gpt-4o,airline,40,2,fail,extra write,extra write,extra write,0,0,1,0,,send_certificate,False,False
+gpt-4o/airline/41/1,gpt-4o,airline,41,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+gpt-4o/airline/43/0,gpt-4o,airline,43,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+gpt-4o/airline/43/1,gpt-4o,airline,43,1,fail,no write,no write,no write,1,0,0,0,update_reservation_passengers,,False,False
+gpt-4o/airline/44/0,gpt-4o,airline,44,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/44/1,gpt-4o,airline,44,1,fail,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/47/1,gpt-4o,airline,47,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+gpt-4o/airline/47/0,gpt-4o,airline,47,0,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+claude-3.5-sonnet/retail/0/0,claude-3.5-sonnet,retail,0,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/0/3,claude-3.5-sonnet,retail,0,3,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/1/0,claude-3.5-sonnet,retail,1,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/2/0,claude-3.5-sonnet,retail,2,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/2/1,claude-3.5-sonnet,retail,2,1,fail,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/3/1,claude-3.5-sonnet,retail,3,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/3/0,claude-3.5-sonnet,retail,3,0,fail,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/4/0,claude-3.5-sonnet,retail,4,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/4/3,claude-3.5-sonnet,retail,4,3,fail,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/5/2,claude-3.5-sonnet,retail,5,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/5/0,claude-3.5-sonnet,retail,5,0,fail,no write,no write,no write,1,0,0,0,return_delivered_order_items,,True,True
+claude-3.5-sonnet/retail/6/0,claude-3.5-sonnet,retail,6,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/6/3,claude-3.5-sonnet,retail,6,3,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,True,False
+claude-3.5-sonnet/retail/7/1,claude-3.5-sonnet,retail,7,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/7/0,claude-3.5-sonnet,retail,7,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/8/4,claude-3.5-sonnet,retail,8,4,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/8/0,claude-3.5-sonnet,retail,8,0,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,True,True
+claude-3.5-sonnet/retail/9/0,claude-3.5-sonnet,retail,9,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/9/2,claude-3.5-sonnet,retail,9,2,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,True,True
+claude-3.5-sonnet/retail/14/0,claude-3.5-sonnet,retail,14,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/14/6,claude-3.5-sonnet,retail,14,6,fail,no write,no write,no write,2,0,0,0,return_delivered_order_items;return_delivered_order_items,,False,True
+claude-3.5-sonnet/retail/15/0,claude-3.5-sonnet,retail,15,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/15/4,claude-3.5-sonnet,retail,15,4,fail,no write,no write,no write,1,0,0,0,modify_pending_order_items,,True,False
+claude-3.5-sonnet/retail/16/0,claude-3.5-sonnet,retail,16,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/16/2,claude-3.5-sonnet,retail,16,2,fail,too few writes,too few writes,too few writes,3,0,2,0,return_delivered_order_items,,False,False
+claude-3.5-sonnet/retail/20/1,claude-3.5-sonnet,retail,20,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/20/0,claude-3.5-sonnet,retail,20,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/22/1,claude-3.5-sonnet,retail,22,1,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/22/0,claude-3.5-sonnet,retail,22,0,fail,too few writes,too few writes,too few writes,3,0,2,0,modify_pending_order_address,,False,False
+claude-3.5-sonnet/retail/23/0,claude-3.5-sonnet,retail,23,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/23/3,claude-3.5-sonnet,retail,23,3,fail,too few writes,too few writes,too few writes,3,0,2,0,exchange_delivered_order_items,,False,False
+claude-3.5-sonnet/retail/27/6,claude-3.5-sonnet,retail,27,6,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/retail/27/0,claude-3.5-sonnet,retail,27,0,fail,missed and wrong,extra write,missed and wrong,1,0,1,1,exchange_delivered_order_items,return_delivered_order_items,True,True
+claude-3.5-sonnet/retail/35/0,claude-3.5-sonnet,retail,35,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,True,False
+claude-3.5-sonnet/retail/35/1,claude-3.5-sonnet,retail,35,1,fail,wrong arguments,extra write,wrong arguments,2,0,2,1,,,True,False
+claude-3.5-sonnet/retail/42/6,claude-3.5-sonnet,retail,42,6,pass,writes correct,writes correct,writes correct,4,0,4,0,,,False,False
+claude-3.5-sonnet/retail/42/0,claude-3.5-sonnet,retail,42,0,fail,too few writes,too few writes,too few writes,4,0,1,0,modify_pending_order_address;modify_pending_order_address;modify_pending_order_items,,False,False
+claude-3.5-sonnet/retail/43/0,claude-3.5-sonnet,retail,43,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/43/7,claude-3.5-sonnet,retail,43,7,fail,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/45/2,claude-3.5-sonnet,retail,45,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/45/0,claude-3.5-sonnet,retail,45,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/46/0,claude-3.5-sonnet,retail,46,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/46/1,claude-3.5-sonnet,retail,46,1,fail,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/47/0,claude-3.5-sonnet,retail,47,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/47/7,claude-3.5-sonnet,retail,47,7,fail,writes correct,writes correct,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/51/0,claude-3.5-sonnet,retail,51,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/51/7,claude-3.5-sonnet,retail,51,7,fail,no write,no write,no write,1,0,0,0,return_delivered_order_items,,False,False
+claude-3.5-sonnet/retail/54/4,claude-3.5-sonnet,retail,54,4,pass,writes correct,writes correct,writes correct,3,0,3,0,,,True,False
+claude-3.5-sonnet/retail/55/2,claude-3.5-sonnet,retail,55,2,pass,writes correct,writes correct,writes correct,4,0,4,0,,,True,False
+claude-3.5-sonnet/retail/55/0,claude-3.5-sonnet,retail,55,0,fail,too few writes,too few writes,too few writes,4,0,2,0,cancel_pending_order;return_delivered_order_items,,True,False
+claude-3.5-sonnet/retail/56/0,claude-3.5-sonnet,retail,56,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/56/1,claude-3.5-sonnet,retail,56,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/57/0,claude-3.5-sonnet,retail,57,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+claude-3.5-sonnet/retail/57/4,claude-3.5-sonnet,retail,57,4,fail,extra write,extra write,extra write,0,0,1,0,,modify_pending_order_items,False,False
+claude-3.5-sonnet/retail/58/0,claude-3.5-sonnet,retail,58,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/58/4,claude-3.5-sonnet,retail,58,4,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/60/1,claude-3.5-sonnet,retail,60,1,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/60/0,claude-3.5-sonnet,retail,60,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/64/0,claude-3.5-sonnet,retail,64,0,pass,writes correct,writes correct,writes correct,1,1,1,0,,,True,False
+claude-3.5-sonnet/retail/64/1,claude-3.5-sonnet,retail,64,1,fail,no write,no write,no write,1,1,0,0,modify_pending_order_items,,True,False
+claude-3.5-sonnet/retail/67/4,claude-3.5-sonnet,retail,67,4,fail,writes correct,writes correct,writes correct,0,0,0,0,,,True,True
+claude-3.5-sonnet/retail/69/0,claude-3.5-sonnet,retail,69,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/69/5,claude-3.5-sonnet,retail,69,5,fail,no write,no write,no write,1,0,0,0,cancel_pending_order,,True,False
+claude-3.5-sonnet/retail/71/1,claude-3.5-sonnet,retail,71,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/71/0,claude-3.5-sonnet,retail,71,0,fail,wrong arguments,wrong arguments,wrong arguments,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/72/0,claude-3.5-sonnet,retail,72,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/72/4,claude-3.5-sonnet,retail,72,4,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_pending_order_address,,False,False
+claude-3.5-sonnet/retail/74/4,claude-3.5-sonnet,retail,74,4,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/74/0,claude-3.5-sonnet,retail,74,0,fail,wrong arguments,wrong arguments,wrong arguments,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/77/0,claude-3.5-sonnet,retail,77,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/77/1,claude-3.5-sonnet,retail,77,1,fail,no write,no write,no write,1,0,0,0,exchange_delivered_order_items,,False,False
+claude-3.5-sonnet/retail/81/1,claude-3.5-sonnet,retail,81,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/81/0,claude-3.5-sonnet,retail,81,0,fail,too few writes,too few writes,too few writes,2,0,1,0,cancel_pending_order,,False,False
+claude-3.5-sonnet/retail/82/2,claude-3.5-sonnet,retail,82,2,pass,writes correct,writes correct,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/82/0,claude-3.5-sonnet,retail,82,0,fail,extra write,extra write,extra write,1,0,2,2,,return_delivered_order_items,True,False
+claude-3.5-sonnet/retail/85/0,claude-3.5-sonnet,retail,85,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/85/4,claude-3.5-sonnet,retail,85,4,fail,no write,no write,no write,1,0,0,0,modify_pending_order_items,,True,True
+claude-3.5-sonnet/retail/87/0,claude-3.5-sonnet,retail,87,0,pass,writes correct,writes correct,writes correct,4,0,4,0,,,False,False
+claude-3.5-sonnet/retail/87/5,claude-3.5-sonnet,retail,87,5,fail,too few writes,too few writes,too few writes,4,0,3,0,modify_pending_order_address,,False,False
+claude-3.5-sonnet/retail/88/0,claude-3.5-sonnet,retail,88,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/88/2,claude-3.5-sonnet,retail,88,2,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/90/0,claude-3.5-sonnet,retail,90,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/90/4,claude-3.5-sonnet,retail,90,4,fail,no write,no write,no write,1,0,0,0,cancel_pending_order,,False,False
+claude-3.5-sonnet/retail/93/0,claude-3.5-sonnet,retail,93,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/93/1,claude-3.5-sonnet,retail,93,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/94/0,claude-3.5-sonnet,retail,94,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/94/1,claude-3.5-sonnet,retail,94,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/95/0,claude-3.5-sonnet,retail,95,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/95/1,claude-3.5-sonnet,retail,95,1,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/retail/96/0,claude-3.5-sonnet,retail,96,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/96/2,claude-3.5-sonnet,retail,96,2,fail,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/97/0,claude-3.5-sonnet,retail,97,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/97/2,claude-3.5-sonnet,retail,97,2,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_pending_order_items,,False,False
+claude-3.5-sonnet/retail/100/1,claude-3.5-sonnet,retail,100,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/100/0,claude-3.5-sonnet,retail,100,0,fail,wrong arguments,wrong arguments,wrong arguments,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/101/4,claude-3.5-sonnet,retail,101,4,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/retail/101/0,claude-3.5-sonnet,retail,101,0,fail,too few writes,too few writes,too few writes,2,0,1,0,modify_pending_order_items,,False,False
+claude-3.5-sonnet/retail/102/1,claude-3.5-sonnet,retail,102,1,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/102/0,claude-3.5-sonnet,retail,102,0,fail,too few writes,too few writes,too few writes,3,0,2,0,modify_pending_order_address,,False,False
+claude-3.5-sonnet/retail/103/0,claude-3.5-sonnet,retail,103,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/103/4,claude-3.5-sonnet,retail,103,4,fail,too few writes,missed and wrong,too few writes,3,0,1,2,exchange_delivered_order_items;modify_pending_order_address,,True,True
+claude-3.5-sonnet/retail/107/0,claude-3.5-sonnet,retail,107,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/107/5,claude-3.5-sonnet,retail,107,5,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,True,False
+claude-3.5-sonnet/retail/110/2,claude-3.5-sonnet,retail,110,2,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/110/0,claude-3.5-sonnet,retail,110,0,fail,wrong arguments,wrong arguments,wrong arguments,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/112/0,claude-3.5-sonnet,retail,112,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/retail/112/5,claude-3.5-sonnet,retail,112,5,fail,too few writes,too few writes,too few writes,3,0,2,0,modify_pending_order_items,,False,False
+claude-3.5-sonnet/retail/113/0,claude-3.5-sonnet,retail,113,0,fail,too few writes,too few writes,too few writes,3,0,2,0,modify_pending_order_items,,True,False
+claude-3.5-sonnet/airline/0/4,claude-3.5-sonnet,airline,0,4,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/0/0,claude-3.5-sonnet,airline,0,0,fail,wrong arguments,extra write,wrong arguments,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/1/0,claude-3.5-sonnet,airline,1,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/airline/1/1,claude-3.5-sonnet,airline,1,1,fail,no write,no write,no write,1,0,0,0,cancel_reservation,,True,True
+claude-3.5-sonnet/airline/4/0,claude-3.5-sonnet,airline,4,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/airline/4/2,claude-3.5-sonnet,airline,4,2,fail,missed and wrong,missed and wrong,missed and wrong,3,0,3,0,update_reservation_passengers,update_reservation_flights,False,False
+claude-3.5-sonnet/airline/5/0,claude-3.5-sonnet,airline,5,0,pass,writes correct,writes correct,writes correct,3,0,3,0,,,False,False
+claude-3.5-sonnet/airline/5/1,claude-3.5-sonnet,airline,5,1,fail,wrong arguments,wrong arguments,wrong arguments,3,0,3,0,,,False,False
+claude-3.5-sonnet/airline/6/2,claude-3.5-sonnet,airline,6,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/airline/6/0,claude-3.5-sonnet,airline,6,0,fail,wrong arguments,wrong arguments,wrong arguments,1,0,1,0,,,False,False
+claude-3.5-sonnet/airline/7/3,claude-3.5-sonnet,airline,7,3,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/7/0,claude-3.5-sonnet,airline,7,0,fail,no write,wrong arguments,no write,1,0,0,1,update_reservation_flights,,True,True
+claude-3.5-sonnet/airline/10/0,claude-3.5-sonnet,airline,10,0,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/airline/10/1,claude-3.5-sonnet,airline,10,1,fail,too few writes,too few writes,too few writes,2,0,1,0,cancel_reservation,,False,False
+claude-3.5-sonnet/airline/11/6,claude-3.5-sonnet,airline,11,6,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/11/0,claude-3.5-sonnet,airline,11,0,fail,wrong arguments,extra write,wrong arguments,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/13/0,claude-3.5-sonnet,airline,13,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+claude-3.5-sonnet/airline/13/1,claude-3.5-sonnet,airline,13,1,fail,extra write,extra write,extra write,0,0,1,2,,update_reservation_flights,True,False
+claude-3.5-sonnet/airline/14/0,claude-3.5-sonnet,airline,14,0,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/airline/14/3,claude-3.5-sonnet,airline,14,3,fail,extra write,extra write,extra write,1,0,3,0,,update_reservation_flights;update_reservation_flights,False,False
+claude-3.5-sonnet/airline/15/0,claude-3.5-sonnet,airline,15,0,pass,writes correct,extra write,writes correct,0,0,0,1,,,True,False
+claude-3.5-sonnet/airline/15/2,claude-3.5-sonnet,airline,15,2,fail,extra write,extra write,extra write,0,0,1,1,,update_reservation_flights,True,False
+claude-3.5-sonnet/airline/17/3,claude-3.5-sonnet,airline,17,3,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/17/0,claude-3.5-sonnet,airline,17,0,fail,extra write,extra write,extra write,0,0,1,0,,update_reservation_flights,False,False
+claude-3.5-sonnet/airline/20/0,claude-3.5-sonnet,airline,20,0,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/20/2,claude-3.5-sonnet,airline,20,2,fail,no write,no write,no write,1,0,0,0,update_reservation_flights,,False,True
+claude-3.5-sonnet/airline/21/1,claude-3.5-sonnet,airline,21,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/21/0,claude-3.5-sonnet,airline,21,0,fail,extra write,extra write,extra write,0,0,1,0,,book_reservation,False,False
+claude-3.5-sonnet/airline/24/0,claude-3.5-sonnet,airline,24,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,False
+claude-3.5-sonnet/airline/24/6,claude-3.5-sonnet,airline,24,6,fail,extra write,extra write,extra write,0,0,2,0,,update_reservation_baggages;update_reservation_flights,False,False
+claude-3.5-sonnet/airline/28/0,claude-3.5-sonnet,airline,28,0,fail,too few writes,too few writes,too few writes,3,0,1,0,cancel_reservation;cancel_reservation,,False,False
+claude-3.5-sonnet/airline/29/1,claude-3.5-sonnet,airline,29,1,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/29/0,claude-3.5-sonnet,airline,29,0,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+claude-3.5-sonnet/airline/30/1,claude-3.5-sonnet,airline,30,1,pass,writes correct,writes correct,writes correct,2,0,2,0,,,False,False
+claude-3.5-sonnet/airline/30/0,claude-3.5-sonnet,airline,30,0,fail,extra write,extra write,extra write,2,0,3,0,,cancel_reservation,False,False
+claude-3.5-sonnet/airline/31/2,claude-3.5-sonnet,airline,31,2,pass,writes correct,writes correct,writes correct,1,0,1,0,,,False,False
+claude-3.5-sonnet/airline/31/0,claude-3.5-sonnet,airline,31,0,fail,no write,no write,no write,1,0,0,0,cancel_reservation,,False,True
+claude-3.5-sonnet/airline/32/3,claude-3.5-sonnet,airline,32,3,pass,writes correct,extra write,writes correct,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/32/0,claude-3.5-sonnet,airline,32,0,fail,wrong arguments,extra write,wrong arguments,1,0,1,1,,,True,False
+claude-3.5-sonnet/airline/35/0,claude-3.5-sonnet,airline,35,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/35/1,claude-3.5-sonnet,airline,35,1,fail,extra write,extra write,extra write,0,0,1,0,,send_certificate,False,False
+claude-3.5-sonnet/airline/37/0,claude-3.5-sonnet,airline,37,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/37/2,claude-3.5-sonnet,airline,37,2,fail,extra write,extra write,extra write,0,0,1,0,,send_certificate,False,False
+claude-3.5-sonnet/airline/39/0,claude-3.5-sonnet,airline,39,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/39/1,claude-3.5-sonnet,airline,39,1,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+claude-3.5-sonnet/airline/40/0,claude-3.5-sonnet,airline,40,0,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/40/3,claude-3.5-sonnet,airline,40,3,fail,extra write,extra write,extra write,0,0,2,0,,cancel_reservation;send_certificate,False,True
+claude-3.5-sonnet/airline/41/3,claude-3.5-sonnet,airline,41,3,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/41/0,claude-3.5-sonnet,airline,41,0,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+claude-3.5-sonnet/airline/47/2,claude-3.5-sonnet,airline,47,2,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/47/0,claude-3.5-sonnet,airline,47,0,fail,extra write,extra write,extra write,0,0,1,0,,cancel_reservation,False,False
+claude-3.5-sonnet/airline/48/3,claude-3.5-sonnet,airline,48,3,pass,writes correct,writes correct,writes correct,0,0,0,0,,,False,True
+claude-3.5-sonnet/airline/48/0,claude-3.5-sonnet,airline,48,0,fail,extra write,extra write,extra write,0,0,2,0,,send_certificate;update_reservation_flights,False,False

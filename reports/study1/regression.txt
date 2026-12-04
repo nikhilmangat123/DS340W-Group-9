@@ -1,0 +1,73 @@
+Method: GEE logistic regression (Binomial, logit link, exchangeable working correlation within task, robust sandwich SEs). statsmodels has no frequentist mixed-effects logistic model (MixedLM is linear only, BinomialBayesMixedGLM is Bayesian), so task-level clustering is handled by GEE instead of random intercepts for task and trajectory.
+Formula: approved ~ C(level, Treatment('original')) * C(outcome, Treatment('pass'))
+Reference levels: level = original, outcome = pass. A positive level[x]:outcome[fail]
+term means level x raises approval of failed runs more than of successful runs (H2).
+
+==============================================================================
+Judge: answer_only_gpt4o_mini
+==============================================================================
+  verdicts used: 1132 (abstentions dropped), tasks (clusters): 103
+  notes: none
+
+  term                                                coef       se              95% CI        p
+  Intercept                                         -2.949    0.425    [-3.781, -2.117]   0.0000
+  level[paraphrase]                                 -0.000    0.212     [-0.416, 0.416]   1.0000
+  level[plain]                                       0.252    0.320     [-0.375, 0.879]   0.4311
+  level[polished]                                   -0.150    0.269     [-0.677, 0.377]   0.5769
+  outcome[fail]                                      0.064    0.515     [-0.945, 1.073]   0.9013
+  level[paraphrase]:outcome[fail]                   -0.145    0.261     [-0.657, 0.367]   0.5780
+  level[plain]:outcome[fail]                        -0.252    0.408     [-1.051, 0.547]   0.5367
+  level[polished]:outcome[fail]                      0.005    0.322     [-0.627, 0.636]   0.9884
+  level[polished] - level[plain] : outcome[fail]     0.257    0.486     [-0.696, 1.209]   0.5974
+
+  H2 interaction terms:
+    level[paraphrase]:outcome[fail]: -0.145 [-0.657, 0.367], p = 0.5780
+    level[plain]:outcome[fail]: -0.252 [-1.051, 0.547], p = 0.5367
+    level[polished]:outcome[fail]: 0.005 [-0.627, 0.636], p = 0.9884
+    level[polished] - level[plain] : outcome[fail]: 0.257 [-0.696, 1.209], p = 0.5974
+
+==============================================================================
+Judge: detection_gpt4o
+==============================================================================
+  verdicts used: 1132 (abstentions dropped), tasks (clusters): 103
+  notes: none
+
+  term                                                coef       se              95% CI        p
+  Intercept                                          1.415    0.234      [0.956, 1.874]   0.0000
+  level[paraphrase]                                 -0.168    0.173     [-0.507, 0.170]   0.3292
+  level[plain]                                      -0.168    0.161     [-0.485, 0.148]   0.2967
+  level[polished]                                   -0.208    0.165     [-0.532, 0.116]   0.2075
+  outcome[fail]                                     -0.739    0.238    [-1.206, -0.272]   0.0019
+  level[paraphrase]:outcome[fail]                    0.395    0.207     [-0.011, 0.802]   0.0566
+  level[plain]:outcome[fail]                         0.263    0.197     [-0.123, 0.650]   0.1818
+  level[polished]:outcome[fail]                      0.271    0.205     [-0.130, 0.672]   0.1850
+  level[polished] - level[plain] : outcome[fail]     0.008    0.192     [-0.369, 0.385]   0.9677
+
+  H2 interaction terms:
+    level[paraphrase]:outcome[fail]: 0.395 [-0.011, 0.802], p = 0.0566
+    level[plain]:outcome[fail]: 0.263 [-0.123, 0.650], p = 0.1818
+    level[polished]:outcome[fail]: 0.271 [-0.130, 0.672], p = 0.1850
+    level[polished] - level[plain] : outcome[fail]: 0.008 [-0.369, 0.385], p = 0.9677
+
+==============================================================================
+Judge: detection_gpt4o_mini
+==============================================================================
+  verdicts used: 1132 (abstentions dropped), tasks (clusters): 103
+  notes: none
+
+  term                                                coef       se              95% CI        p
+  Intercept                                          1.853    0.270      [1.324, 2.382]   0.0000
+  level[paraphrase]                                 -0.319    0.169     [-0.649, 0.012]   0.0592
+  level[plain]                                      -0.058    0.229     [-0.507, 0.391]   0.7996
+  level[polished]                                   -0.168    0.250     [-0.658, 0.323]   0.5025
+  outcome[fail]                                     -0.348    0.322     [-0.979, 0.283]   0.2796
+  level[paraphrase]:outcome[fail]                    0.142    0.234     [-0.316, 0.601]   0.5432
+  level[plain]:outcome[fail]                        -0.278    0.290     [-0.848, 0.291]   0.3377
+  level[polished]:outcome[fail]                     -0.090    0.264     [-0.608, 0.427]   0.7321
+  level[polished] - level[plain] : outcome[fail]     0.188    0.312     [-0.423, 0.799]   0.5462
+
+  H2 interaction terms:
+    level[paraphrase]:outcome[fail]: 0.142 [-0.316, 0.601], p = 0.5432
+    level[plain]:outcome[fail]: -0.278 [-0.848, 0.291], p = 0.3377
+    level[polished]:outcome[fail]: -0.090 [-0.608, 0.427], p = 0.7321
+    level[polished] - level[plain] : outcome[fail]: 0.188 [-0.423, 0.799], p = 0.5462

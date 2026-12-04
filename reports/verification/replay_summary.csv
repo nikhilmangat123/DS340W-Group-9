@@ -1,0 +1,5 @@
+file,model,domain,runs,empty_runs,reward_matches,runs_with_identical_tool_outputs,tool_calls,tool_outputs_differing
+gpt-4o-retail.json,gpt-4o,retail,460,0,431,71,3274,389
+gpt-4o-airline.json,gpt-4o,airline,200,0,200,80,1164,120
+sonnet-35-new-retail.json,claude-3.5-sonnet,retail,920,0,841,95,7086,841
+sonnet-35-new-airline.json,claude-3.5-sonnet,airline,400,0,392,57,2761,366

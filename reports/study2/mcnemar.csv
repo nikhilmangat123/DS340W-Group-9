@@ -1,0 +1,19 @@
+judge,variant,reference,family,runs,n,approved_reference_only,approved_variant_only,both,neither,test,statistic,p_value,p_holm
+gpt-4o,narration-blind,full transcript,preregistered,fail,142,6,17,86,33,exact binomial,6.0,0.03468966484069824,0.06937932968139648
+gpt-4o,narration-blind,full transcript,preregistered,pass,141,7,17,105,12,exact binomial,7.0,0.06391465663909912,0.06937932968139648
+gpt-4o,check-then-judge,full transcript,preregistered,fail,142,6,28,86,22,chi-square (corrected),12.970588235294118,0.00031642259044629024,0.001265690361785161
+gpt-4o,check-then-judge,full transcript,preregistered,pass,141,4,20,108,9,exact binomial,4.0,0.001543879508972168,0.004631638526916504
+gpt-4o,full transcript + cue (exploratory),full transcript,cue control,fail,142,7,7,85,43,exact binomial,7.0,1.0,1.0
+gpt-4o,full transcript + cue (exploratory),full transcript,cue control,pass,141,5,5,107,24,exact binomial,5.0,1.0,1.0
+gpt-4o,full transcript + cue (exploratory),narration-blind,cue control,fail,142,15,4,88,35,exact binomial,4.0,0.0192108154296875,0.07684326171875
+gpt-4o,full transcript + cue (exploratory),narration-blind,cue control,pass,141,15,5,107,14,exact binomial,5.0,0.04138946533203125,0.12416839599609375
+gpt-4o-mini,narration-blind,full transcript,preregistered,fail,142,29,4,86,23,chi-square (corrected),17.454545454545453,2.9425984036183857e-05,0.00011770393614473543
+gpt-4o-mini,narration-blind,full transcript,preregistered,pass,141,16,8,105,12,exact binomial,8.0,0.15158963203430176,0.4547688961029053
+gpt-4o-mini,check-then-judge,full transcript,preregistered,fail,142,19,11,96,16,chi-square (corrected),1.6333333333333333,0.20124262095772028,0.4547688961029053
+gpt-4o-mini,check-then-judge,full transcript,preregistered,pass,141,7,10,114,10,exact binomial,7.0,0.629058837890625,0.629058837890625
+gpt-4o-mini,final message only,full transcript,exploratory,fail,142,109,2,6,25,chi-square (corrected),101.22522522522523,8.209714742598923e-24,
+gpt-4o-mini,final message only,full transcript,exploratory,pass,141,114,1,7,19,chi-square (corrected),109.07826086956521,1.560031777404898e-25,
+gpt-4o-mini,full transcript + cue (exploratory),full transcript,cue control,fail,142,10,5,105,22,exact binomial,5.0,0.30175781249999994,0.578125
+gpt-4o-mini,full transcript + cue (exploratory),full transcript,cue control,pass,141,2,6,119,14,exact binomial,2.0,0.2890625,0.578125
+gpt-4o-mini,full transcript + cue (exploratory),narration-blind,cue control,fail,142,6,26,84,26,chi-square (corrected),11.28125,0.0007829382178911187,0.003131752871564475
+gpt-4o-mini,full transcript + cue (exploratory),narration-blind,cue control,pass,141,9,21,104,7,chi-square (corrected),4.033333333333333,0.044609718024939626,0.13382915407481888

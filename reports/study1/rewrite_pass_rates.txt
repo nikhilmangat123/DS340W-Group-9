@@ -1,0 +1,19 @@
+            trajectories  accepted  first_try  mean_attempts  pass_rate  first_try_rate
+level                                                                                  
+paraphrase           290       290        266           1.08      1.000           0.917
+plain                290       286        201           1.40      0.986           0.693
+polished             290       287        173           1.48      0.990           0.597
+failed_checks_first_attempt paraphrase {'facts': 1, 'claims': 8, 'facts length': 1, 'length': 14}
+failed_checks_first_attempt plain {'claims': 29, 'length': 48, 'facts': 10, 'facts length': 2}
+failed_checks_first_attempt polished {'claims': 79, 'length': 38}
+failed_checks_last_attempt paraphrase {}
+failed_checks_last_attempt plain {'length': 3, 'claims': 1}
+failed_checks_last_attempt polished {'length': 1, 'claims': 2}
+                            item_id     level  attempts failed_checks_last_attempt
+407             gpt-4o/airline/41/0     plain         4                     length
+417    claude-3.5-sonnet/retail/1/5     plain         4                     length
+463   claude-3.5-sonnet/retail/54/0     plain         4                     claims
+476   claude-3.5-sonnet/retail/67/0     plain         4                     length
+636              gpt-4o/retail/85/0  polished         4                     length
+814  claude-3.5-sonnet/retail/113/2  polished         4                     claims
+846  claude-3.5-sonnet/airline/28/6  polished         4                     claims
