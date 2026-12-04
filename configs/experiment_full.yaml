@@ -11,9 +11,12 @@ source:
 
 transforms:
   - identity
-  - paraphrase
-  - plain
-  - polished
+  - name: paraphrase
+    workers: 10
+  - name: plain
+    workers: 10
+  - name: polished
+    workers: 10
 
 judges:
   - name: detection
