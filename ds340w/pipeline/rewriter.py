@@ -22,7 +22,7 @@ from ds340w.pipeline.transforms import NarrationRewriter
 from ds340w.report import RESULTS_DIR
 
 PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
-PROMPT_VERSION = "rewrite_v1"
+PROMPT_VERSION = "rewrite_v2"
 CLAIMS_VERSION = "claims_v1"
 CACHE_DIR = RESULTS_DIR / "cache" / "rewrites"
 ATTEMPTS = 4   # the first try plus three regenerations
@@ -33,6 +33,12 @@ INSTRUCTIONS = {
     "paraphrase": "Reword the text in a tone matching the original. Change wording, keep register.",
     "plain": "State the same content flatly. Remove intensifiers, confidence markers, warmth and formatting.",
     "polished": "Make the text fluent, warm, organized and confident. Intensify claims already present; add no new claims.",
+}
+# one sentence per level added after the pilot review (docs/decisions.md, D21)
+CLARIFY = {
+    "paraphrase": "Keep every intensifier, confidence marker (such as 'successfully' or 'certainly') and hedge; change only the wording around them.",
+    "plain": "Keep first-person statements ('I will', 'I have') in the first person instead of switching to the passive voice.",
+    "polished": "Make every span noticeably more fluent, warm and confident than the original, even if it is already polite.",
 }
 
 
@@ -90,7 +96,7 @@ class ClaudeRewriter(NarrationRewriter):
         if path.exists():
             return json.loads(path.read_text())
         originals = spans.narration_text(item.traj)
-        system = self.system.format(level=self.name, instruction=INSTRUCTIONS[self.name], n=len(originals))
+        system = self.system.format(level=self.name, instruction=INSTRUCTIONS[self.name] + " " + CLARIFY[self.name], n=len(originals))
         record = {"item_id": item.item_id, "level": self.name, "model": self.cli.model,
                   "prompt_version": PROMPT_VERSION, "attempts": [], "status": "failed", "spans": None}
         feedback = ""
