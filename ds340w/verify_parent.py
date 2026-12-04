@@ -57,6 +57,10 @@ def main() -> int:
     print()
     print("  Why some values differ: docs/parent-verification.md")
     print(f"  Finished in {time.time() - t0:.0f}s.")
+    print()
+    failed = (not ok1) + (not ok2)
+    print("RESULT:", "ALL CHECKS PASSED" if not failed else
+          f"{failed} OF 2 CHECKS DID NOT MATCH EXACTLY (see docs/parent-verification.md)")
     return 0 if ok1 and ok2 else 1
 
 
