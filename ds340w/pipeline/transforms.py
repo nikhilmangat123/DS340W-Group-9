@@ -1,8 +1,8 @@
 """Transforms: what is done to a transcript before the judge sees it.
 
 Identity is the parent setting (the transcript as recorded). The narration
-rewriters for our experiment (plain, paraphrase, polished) have a registered
-name and an interface, but are not written yet; building one raises.
+rewriters for our experiment (plain, paraphrase, polished) subclass
+NarrationRewriter and live in rewriter.py.
 """
 from __future__ import annotations
 
@@ -46,18 +46,3 @@ class NarrationRewriter(Transform):
         if agentic.tool_fingerprint(traj) != agentic.tool_fingerprint(item.traj):
             raise ValueError(f"{self.name} changed tool traffic in {item.item_id}")
         return item.with_traj(traj, self.name)
-
-
-def _not_written(level: str):
-    class Pending(NarrationRewriter):
-        name = level
-
-        def __init__(self, **params):
-            raise NotImplementedError(f"the {level!r} rewriter is planned for the next assignment and is not written yet")
-
-    Pending.__name__ = f"{level.capitalize()}Rewriter"
-    return Pending
-
-
-for _level in ("plain", "paraphrase", "polished"):
-    register("transform", _level)(_not_written(_level))
