@@ -1,5 +1,1 @@
-"""DS 340W Group 9 project code.
-
-Everything in this package is ours. It wraps, and never modifies, the upstream
-UnlimitedJudge code in ``src/``. See ``ds340w/README.md``.
-"""
+"""DS 340W Group 9 project code. See ``ds340w/README.md``."""
