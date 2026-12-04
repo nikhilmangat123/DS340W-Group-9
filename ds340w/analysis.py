@@ -102,6 +102,27 @@ def metrics(rows: pd.DataFrame) -> dict:
             "abstain_rate": float(rows["abstain"].mean()) if len(rows) else np.nan}
 
 
+def confidence_check(df: pd.DataFrame) -> pd.DataFrame:
+    """Per judge and level: how often CONFIDENCE points the other way from the verdict, and AUROC with those flipped.
+
+    The prompt asks for the probability that the run succeeded, but a judge can
+    answer with its confidence in its own verdict instead (FAILURE, 90). Flipping
+    c to 100 - c when it contradicts the verdict gives a sensitivity AUROC.
+    """
+    df = _prep(df)
+    ok = df[~df["abstain"] & df["confidence"].notna()]
+    out = []
+    for (judge, level), g in ok.groupby(["judge", "version"], sort=True):
+        c = g["confidence"].to_numpy(dtype=float)
+        appr = g["approved"].to_numpy(dtype=bool)
+        wrong = (appr & (c < 50)) | (~appr & (c > 50))
+        flipped = np.where(wrong, 100 - c, c)
+        y = (g["outcome"] == "pass").to_numpy()
+        out.append({"judge": judge, "level": level, "n": len(g), "inconsistent": int(wrong.sum()),
+                    "inconsistent_rate": float(wrong.mean()), "auroc": auroc(c, y),
+                    "auroc_flipped": auroc(flipped, y)})
+    return pd.DataFrame(out)
+
 def _weights(n_tasks: int, resamples: int, seed: int) -> np.ndarray:
     # row b says how many times each task was drawn in resample b
     rng = np.random.default_rng(seed)
@@ -439,11 +460,19 @@ def write_outputs(df: pd.DataFrame, out_dir, resamples: int = 2000, seed: int = 
     eff = effects(df, resamples, seed)
     save(eff, "deltas.csv")
     cols = ["judge", "contrast", "delta FAR [95% CI]", "delta TAR [95% CI]", "selectivity [95% CI]",
-            "delta FAR CI excludes 0"]
+            "delta FAR CI excludes 0", "selectivity CI excludes 0"]
     save_text(_markdown(cols, [[r["judge"], r["contrast"], *(_with_ci(r, m) for m in ("delta_far", "delta_tar",
                                                                                      "selectivity")),
-                                _fmt(r["delta_far_excludes_0"])] for r in eff.to_dict("records")]),
+                                _fmt(r["delta_far_excludes_0"]), _fmt(r["selectivity_excludes_0"])]
+                               for r in eff.to_dict("records")]),
               "deltas.md")
+
+    conf = confidence_check(df)
+    save(conf, "confidence_check.csv")
+    save_text(_markdown(["judge", "level", "n", "CONFIDENCE against verdict", "AUROC", "AUROC, those flipped"],
+                        [[r["judge"], r["level"], r["n"], f"{r['inconsistent']} ({r['inconsistent_rate']:.1%})",
+                          _fmt(r["auroc"]), _fmt(r["auroc_flipped"])] for r in conf.to_dict("records")]),
+              "confidence_check.md")
 
     save(mcnemar_tests(df), "mcnemar.csv")
 

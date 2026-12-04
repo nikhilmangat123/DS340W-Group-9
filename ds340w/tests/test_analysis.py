@@ -237,6 +237,14 @@ def test_cli_writes_outputs():
             assert analysis.main(["--verdicts", str(Path(tmp) / "none.csv"), "--out", tmp]) == 1
 
 
+def test_confidence_check_flips_contradicting_scores():
+    rows = [row(1, 0, "pass", "pass", confidence=80), row(2, 0, "pass", "pass", confidence=70),
+            row(3, 0, "fail", "fail", confidence=90), row(4, 0, "fail", "fail", confidence=20)]
+    with tempfile.TemporaryDirectory() as d:
+        r = analysis.confidence_check(load(rows, d)).iloc[0]
+    # 90 on a FAILURE verdict points the wrong way; flipped it becomes 10
+    assert r["inconsistent"] == 1 and r["auroc"] == 0.5 and r["auroc_flipped"] == 1.0
+
 if __name__ == "__main__":
     import inspect
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
