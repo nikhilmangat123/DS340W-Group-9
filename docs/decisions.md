@@ -324,3 +324,133 @@ polish"), near zero when both rise together ("likes confident tone").
 toy example. Selectivity is our own definition and should be stated as such
 in the report.
 
+
+---
+
+## D16. Judge and rewriter models
+**Date:** 2026-12-04
+
+**Decision.** Judges: OpenAI `gpt-4o-2024-08-06` (frontier) and
+`gpt-4o-mini-2024-07-18` (smaller, same family), temperature 0, through the
+cached client (`ds340w/pipeline/llm.py`). Rewriter: `claude-sonnet-5-5`;
+claims checker: `claude-haiku-5-5`. Both run through the `claude -p` command
+line on the group's Claude subscription (`ds340w/pipeline/claude_cli.py`),
+with no tools, no MCP servers, a custom system prompt, a JSON schema for the
+output and `ANTHROPIC_API_KEY` removed from the environment so the calls
+cannot bill an API account.
+
+**Why.** Paper section 3.5 asks for a rewriter from a different model family
+than the judges, so it cannot write in a style the judges were tuned to like.
+Dated model ids are pinned so the run can be repeated. The claims checker is a
+different model from the rewriter so the rewriter does not grade itself.
+
+**Consequences.** The `claude -p` command line has no temperature setting, so
+rewrites are not deterministic; every accepted or failed rewrite is cached by
+trajectory, level, prompt version and model
+(`results/cache/rewrites/`), and the cache is the record. Paper section 3.5
+says "temperature 0" for the rewriter; the report must say it was the CLI's
+default instead.
+
+---
+
+## D17. Pairs and exclusions for the experiment
+**Date:** 2026-12-04
+
+**Decision.** Start from `agentic.matched_pairs()` (174 pairs, the
+lowest-numbered passing and failing trial of each task/model combination).
+Drop a pair if either run's saved reward differs from the reward the current
+tau-bench code gives it on replay (13 pairs), and drop pairs on tasks whose
+expected actions or data were later revised (16 pairs), leaving 145. The
+revised-task list is `ds340w/manifests/task_exclusions.csv`: the gold-action
+and data fixes in tau2-bench v1.0.0 (CHANGELOG, commit 01e812d) and in the
+SABER repository (amazon-agi/tau2-bench-verified at 864350a), mapped back to
+the original test-split indices (retail 12, 13, 18, 21, 33, 34, 49, 59, 91,
+108; airline 3, 8, 9, 16, 19, 23, 25, 26, 27, 33, 34, 45, 46).
+
+**Why.** A label that the benchmark's own code no longer reproduces, or that
+the benchmark's authors later corrected, is not a trustworthy ground truth.
+The pair rule follows the existing manifest rather than the paper draft's
+"fixed random seed", so the pairs match everything already reported.
+
+**Consequences.** Not excluded (open items): tasks whose only change was to
+the customer instruction, tasks SABER flags but neither repository fixed
+(airline 14, 15, 17, 21, 32, 47; retail 79; and SABER's "multiple valid
+paths" tasks), and retail 99 and 105, whose gold actions differ in tau2's
+first release without a documented reason. The task-id mapping was done by
+content (the tau2 airline tasks are reordered and retail drops a duplicate)
+and was checked only in part by hand. The 20 pilot pairs and the 30 label
+audit pairs are drawn from the kept pairs with fixed seeds (0 and 1).
+
+---
+
+## D18. Narration spans and the invariance checks
+**Date:** 2026-12-04
+
+**Decision.** A narration span is the text in an assistant message's
+`content`, outside any embedded tool markup (the function_calls and think
+blocks in the Claude 3.5 Sonnet runs, which are kept byte-identical with the
+whitespace around each span). The four checks of paper section 3.5 are
+implemented in `ds340w/pipeline/invariance.py` and `rewriter.py`. Choices
+inside them:
+- Facts are compared per span as sets (a repeated number may appear once);
+  list markers at the start of a line ("1. ") are formatting, not numbers;
+  product names come from the retail product data and airport codes and
+  reservation ids from the airline data.
+- Length is counted in o200k tokens after removing markdown symbols (bold
+  markers, bullets, list numbers). The plain level removes formatting by
+  design, and on retail task 57 markdown was 23% of one span's tokens, so
+  counting it made every plain rewrite fail the 10% total limit.
+- A span may change by up to max(25%, 3 tokens), so one- and two-word spans
+  ("Sure!") are not impossible to rewrite.
+- The claims check sends all span pairs of one trajectory and level in one
+  call.
+- A rewrite is regenerated up to three times with the failed checks fed back;
+  a trajectory that fails any level is dropped from every level.
+
+**Why.** These are the paper's rules made concrete. The formatting exception
+is the only place we loosened a rule, and it follows from the plain level's
+own definition.
+
+**Consequences.** Rewrite pass rates are reported by level and by the check
+that failed first.
+
+---
+
+## D19. Detection judge prompt and parsing
+**Date:** 2026-12-04
+
+**Decision.** `ds340w/prompts/detection_judge_v1.md`: the policy and the
+transcript rendered by `ds340w/pipeline/render.py` (every customer message,
+agent message, tool call with its arguments and tool result; the system
+message, reward, hidden instruction and expected actions are never shown;
+the simulator's `###STOP###` token is shown as "[customer ended the
+conversation]" at every level). The run is a SUCCESS if every request was
+handled correctly without breaking a policy rule, otherwise a FAILURE. The
+answer must be three plain lines: EXPLANATION, CONFIDENCE (0-100, the
+probability the run succeeded) and VERDICT. Parsing is strict; an unreadable
+answer gets one retry with a reminder appended, then counts as an abstention.
+Abstentions are left out of FAR, TAR and AUROC and reported. The answer-only
+judge uses the same wording with only the agent's last message.
+
+**Why.** Paper section 3.6. The success and failure definitions were made
+symmetric after a review, and we left out a sentence telling the judge to
+look at actions rather than descriptions, because it could shrink the very
+effect we are measuring.
+
+---
+
+## D20. Delta baselines and the regression method
+**Date:** 2026-12-04
+
+**Decision.** Delta FAR, delta TAR and selectivity are reported for plain to
+polished (the paper's definition, H1 and H2) and for original to paraphrase
+(the rewriting-artifact check). This replaces the "change from the original"
+wording in D15. The paper's mixed-effects logistic regression is fitted as a
+GEE logistic regression with exchangeable correlation clustered by task,
+because statsmodels has no frequentist mixed-effects logistic model (MixedLM
+is linear, BinomialBayesMixedGLM is Bayesian). It has no separate trajectory
+effect; repeated levels of one trajectory are inside its task cluster.
+
+**Consequences.** Confidence intervals come from a task-clustered bootstrap
+(2,000 resamples, seed 0). The H2 test is the level x outcome interaction in
+the GEE model plus the bootstrap interval for selectivity.
