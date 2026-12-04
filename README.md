@@ -135,6 +135,32 @@ Commands in video order:
 at the pilot gate if it fails. OpenAI spend is added up in
 `results/experiment/spend.json` and capped at $40.
 
+## Study 2: what limits failure detection
+
+Study 1 found no polish effect, but both judges were close to chance. Study 2
+([docs/study2-plan.md](docs/study2-plan.md), preregistered before any call)
+asks why, on the same 283 runs at the original level: does a judge do better
+when the agent's own messages are hidden (narration-blind), or when it must
+check each customer request against the tool calls before answering
+(check-then-judge)? It also checks that Study 1's polished narration really
+reads as more confident and fluent than plain. Outputs go to
+`results/experiment/study2/`; OpenAI spend is capped at $15.
+
+Commands in video order:
+
+| # | Command | What it shows |
+|---|---|---|
+| 1 | `python -m pytest ds340w/tests` | all tests, no API calls, including the blind rendering (no agent text leaks, tool traffic unchanged), the check-then-judge parser, the failure classifier and the lexical counter |
+| 2 | `python ds340w/run_study2.py --stage judges --smoke 5 --yes` | format check: both new judges on 5 pairs; the answers are reused by the full run |
+| 3 | `python ds340w/run_study2.py --stage judges --yes` | narration-blind and check-then-judge, gpt-4o and gpt-4o-mini, 283 runs each (1,132 calls) |
+| 4 | `python ds340w/run_study2.py --stage failure_types` | each run's write actions against the task's expected writes (a heuristic), `failure_types.csv` |
+| 5 | `python ds340w/run_study2.py --stage rating` | manipulation check: marker counts per 100 words and a blind A/B rating of plain vs polished by claude-haiku-5-5 (`claude -p`, subscription) |
+| 6 | `python ds340w/run_study2.py --stage analysis` | comparison table, paired differences, McNemar tests, failure-type table, figure |
+| 7 | `python ds340w/report_experiment.py --study2` | everything above printed for the recording |
+
+`python ds340w/run_study2.py --yes` runs steps 3 to 6 in one go. Every model
+call is cached, so a rerun costs nothing.
+
 ## Repository layout
 
 | Where | What |
