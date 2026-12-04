@@ -73,6 +73,7 @@ def polish_effect(rows: list[dict], version: str, baseline: str = "original") ->
 @register("metric", "pass_hat_k")
 class PassHatK:
     """pass^k of the runs themselves (ground truth, not the judge)."""
+    per_judge = False
 
     def __init__(self, ks: list[int] | None = None):
         self.ks = ks
@@ -90,6 +91,7 @@ class PassHatK:
 @register("metric", "judge_rates")
 class JudgeRates:
     """FAR, TAR and balanced accuracy for each version."""
+    per_judge = True
 
     def compute(self, rows: list[dict]) -> list[dict]:
         out = []
@@ -103,6 +105,7 @@ class JudgeRates:
 @register("metric", "polish_effect")
 class PolishEffect:
     """delta FAR, delta TAR and selectivity of every non-baseline version."""
+    per_judge = True
 
     def __init__(self, baseline: str = "original"):
         self.baseline = baseline

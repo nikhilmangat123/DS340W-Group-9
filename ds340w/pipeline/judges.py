@@ -126,6 +126,14 @@ class FaultAssignment(Judge):
         ctx = self.mod.display_context(r.user_instruction, r.ground_truth_actions, r.ground_truth_outputs, r.traj)
         return count_tokens(ctx) + 400  # instruction and option wrapper around the context
 
+    def estimate(self, items: list[Item]) -> tuple[int, float]:
+        """Upper bound: four calls per run (who, why, fault type, why), each with the full context."""
+        from ds340w.pipeline.llm import estimate_cost
+
+        tokens = sum(self.prompt_tokens(i) for i in items)
+        # answers: a short JSON choice for each classify call, a few sentences for each generate call
+        return 4 * len(items), estimate_cost(self.model, 4 * tokens, len(items) * (2 * 30 + 2 * 200))
+
 
 class DetectionJudge(Judge):
     """Our planned judge: sees only the domain policy and the transcript and

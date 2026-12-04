@@ -24,8 +24,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ds340w import report  # noqa: E402
 
-OUTPUT_TOKENS = {"classify": 30, "generate": 200}   # rough sizes of the judge's answers
-
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run the parent's fault judge on failed saved τ-bench runs.")
@@ -44,7 +42,7 @@ def main() -> int:
         print("tau_bench is not installed: pip install -r ds340w/requirements-taubench.txt")
         return 2
     from ds340w.pipeline.judges import DEFAULT_JUDGE_MODEL, FaultAssignment
-    from ds340w.pipeline.llm import LLMClient, confirm_spend, estimate_cost
+    from ds340w.pipeline.llm import LLMClient, confirm_spend
     from ds340w.pipeline.sources import SavedRuns
 
     model = args.judge_model or DEFAULT_JUDGE_MODEL
@@ -56,10 +54,7 @@ def main() -> int:
     ])
 
     judge = FaultAssignment(model=model, client=LLMClient())
-    tokens = sum(judge.prompt_tokens(i) for i in items)
-    # two calls (classify, generate) for fault assignment, two more for agent faults
-    calls = 4 * len(items)
-    cost = estimate_cost(model, 2 * tokens, len(items) * 2 * (OUTPUT_TOKENS["classify"] + OUTPUT_TOKENS["generate"]))
+    calls, cost = judge.estimate(items)
     if not confirm_spend(calls, cost, args.yes):
         print()
         print("RESULT: SKIPPED (no API call made)")
