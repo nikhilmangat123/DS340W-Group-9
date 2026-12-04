@@ -516,3 +516,83 @@ by at most about 5 points and H1 has little room to show for this judge.
 An exclusive reading of "between" would have stopped the experiment here.
 Both facts are reported with the results; gpt-4o, the frontier judge, is
 the more informative replication if it approves fewer failed runs.
+
+---
+
+## D23. Study 2 judge variants and what changed before the paid run
+**Date:** 2026-12-04
+
+**Decision.** Study 2 (docs/study2-plan.md) adds two judges, registered as
+`detection_blind` and `detection_check` in `ds340w/pipeline/judges.py` and run
+from `configs/study2.yaml`. The baseline is the Study 1 full-transcript
+verdicts at the original level, reused. Before reusing them we re-ran both
+Study 1 judges on the 283 runs with the client offline: 566 of 566 requests
+were answered from the cache, so the Study 1 rendering and prompt are
+byte-identical and the comparison differs only in the manipulation.
+- Narration-blind: `render.transcript(traj, hide_agent=True)` turns every
+  `AGENT:` line into `AGENT: [agent message hidden]` and changes nothing else.
+  Study 1 never showed the embedded tool markup of the Sonnet runs (each tool
+  call is rendered once from `tool_calls`), so "keep the markup as in Study 1"
+  means it stays out here too. A message with no narration gets no
+  placeholder, as in Study 1.
+- Check-then-judge: the judge lists the requests and how each was handled,
+  then gives the Study 1 answer lines. `parse_final_lines` reads only the last
+  three non-empty lines, from the last `EXPLANATION:` on.
+- `ExperimentPairs` takes `keep_from` (a verdicts.csv) so Study 2 judges the
+  same 283 runs, and `limit` for the format smoke test.
+
+Changes made after a read-only review of the two prompts and before any
+paid call except the smoke test (no Study 2 result had been seen):
+1. Blind prompt: one sentence telling the judge not to count the hidden
+   messages against the agent (the answer-only judge in Study 1 said FAILURE
+   to almost everything because it could not see what happened).
+2. Check prompt: "answered in a message" added as a way a request can be
+   handled; only requests the customer still wanted at the end are listed;
+   checks in plain text.
+3. Parser: when the explanation wraps onto a second line, the last three
+   lines are parsed as they are instead of counting as an abstention.
+Not taken: asking the check judge to also list writes nobody requested,
+because it goes beyond the preregistered check steps.
+
+Format smoke test, 5 pairs (10 runs) per judge x variant, $0.32: 40 of 40
+answers parsed on the first try. These answers are reused by the full run.
+
+**Why.** The baseline must be the same requests Study 1 sent, or the
+comparison mixes the manipulation with a rendering change. The prompt
+changes remove ways a variant could fail for reasons unrelated to what it
+tests, and were fixed before any Study 2 outcome was seen.
+
+**Consequences.** The blind judge can still infer some of the narration from
+the customer's replies ("yes, go ahead") and from where the hidden lines
+fall; "blind" means the agent's words are hidden, not their effect on the
+customer. Runs whose task requires the agent to tell the customer a value
+cannot be judged correctly without narration, so blind results are also
+reported split by whether the task has required outputs. The blind prompt
+says "decide from what the customer asked and what the tools did", a cue
+Study 1 left out on purpose (D19); in the blind view it adds nothing the
+judge could use otherwise, but the methods should mention it.
+
+---
+
+## D24. Failure types count only writes that went through
+**Date:** 2026-12-04
+
+**Decision.** `ds340w/failure_types.py` compares the agent's write calls with
+the task's expected writes as multisets (tool names for missing and extra,
+names plus arguments for wrong arguments). A write whose tool result starts
+with "Error" changed nothing in the database and is left out; the CSV also
+keeps `category_all_calls`, which counts every write call. Arguments are
+compared exactly after JSON decoding, so a list in another order or an extra
+ignored key counts as wrong arguments; the CSV flags list-order-only cases.
+
+**Why.** Counting every call put 16 successful runs in "extra write": each
+had a write that the environment rejected (for example "non-delivered order
+cannot be returned") followed by a correct retry. With failed writes left
+out, 133 of 141 successful runs are "writes correct", against 117 before.
+The rule was fixed before any Study 2 judge result was seen.
+
+**Consequences.** This is a heuristic, not a ground truth. Known misses: a
+task whose expected writes include one that cannot succeed (retail task 64)
+lands in "too few writes"; failed runs in "writes correct" all failed on
+required outputs (`r_outputs = 0`), i.e. the agent never told the customer
+a required value.
