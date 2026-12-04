@@ -118,3 +118,46 @@ All intervals are 95% percentile intervals from a bootstrap over tasks
   touched. Study 2 writes only to `results/experiment/study2/`.
 - H4 and H5 are tested per judge model; a result for one model is not
   claimed for the other.
+
+## Addendum (exploratory, added after Study 2 results)
+
+Date: 2026-12-04, 13:20 EST. Written after the Study 2 results above were
+seen and before any call for this control. It was not preregistered and is
+reported as exploratory everywhere.
+
+**Why.** The narration-blind prompt contains the sentence "Decide from what
+the customer asked and from what the tools did and returned." The
+full-transcript prompt does not. gpt-4o-mini's BA gain under H4 could come
+from that instruction rather than from hiding the narration.
+
+**Control.** `ds340w/prompts/detection_judge_cue_v1.md` is the Study 1
+full-transcript prompt with only that sentence added, word for word, as its
+own paragraph in the position it has in the blind prompt (after the opening
+paragraph, before "Decide whether the agent correctly completed..."). The
+transcript is the full Study 1 rendering. Same 283 runs, original level,
+gpt-4o-2024-08-06 and gpt-4o-mini-2024-07-18, temperature 0, cached client,
+same parser; cap $5.
+
+The blind prompt also says "judge only what the customer's messages and the
+tool calls and results show", inside its notice about hidden messages. That
+clause is not added here, so this control may understate the effect of
+instructions in the blind prompt.
+
+**Analysis.** Variant "full transcript + cue (exploratory)" is added to the
+comparison table and the failure-type table. Paired differences (BA, FAR,
+TAR; task bootstrap, 2,000 resamples, seed 0) are reported for
+cue - full transcript and cue - narration-blind. McNemar tests for the same
+two comparisons, failed and successful runs separately, form a separate
+Holm family of four tests per judge; the preregistered family is unchanged.
+
+**Reading rule** (applied to gpt-4o-mini, where H4 held; gpt-4o is reported
+with the same numbers but not read, since H4 did not hold for it):
+- **instruction**: the BA interval for cue - full is above 0 and the BA
+  interval for cue - narration-blind includes 0. The H4 gain came from the
+  instruction.
+- **hiding**: the BA interval for cue - full includes 0 and the BA interval
+  for cue - narration-blind is below 0. The H4 gain came from hiding the
+  narration.
+- **mixed**: anything else, including both intervals including 0. Reported
+  as mixed, with the point share of the gain, (BA cue - BA full) /
+  (BA blind - BA full).
