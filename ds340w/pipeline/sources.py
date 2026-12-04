@@ -89,17 +89,29 @@ class ExperimentPairs:
     """The experiment's matched pairs after the exclusions in experiment_data.py.
 
     subset="pilot" gives the 20 pilot pairs (fixed seed), "all" every kept pair.
+    keep_from names a verdicts.csv; only runs judged there are kept (Study 2
+    uses the 283 runs Study 1 judged, without the 7 whose rewrite failed).
     """
 
-    def __init__(self, subset: str = "all"):
+    def __init__(self, subset: str = "all", keep_from: str | None = None, limit: int | None = None):
         if subset not in ("pilot", "all"):
             raise ValueError("subset must be 'pilot' or 'all'")
-        self.subset = subset
+        self.subset, self.keep_from, self.limit = subset, keep_from, limit
 
     def items(self) -> list[Item]:
         from ds340w import experiment_data
 
         kept, _ = experiment_data.select_pairs()
         pairs = experiment_data.pilot_pairs(kept) if self.subset == "pilot" else kept
-        return [item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, t), p.pair_id)
-                for p in pairs for t in (p.pass_trial, p.fail_trial)]
+        items = [item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, t), p.pair_id)
+                 for p in pairs for t in (p.pass_trial, p.fail_trial)]
+        if self.keep_from:
+            import csv
+            path = Path(self.keep_from)
+            path = path if path.is_absolute() else agentic.REPO_ROOT / path
+            judged = {r["item_id"] for r in csv.DictReader(path.open())}
+            items = [i for i in items if i.item_id in judged]
+        if self.limit:
+            pairs = sorted({i.pair_id for i in items})[: self.limit]
+            items = [i for i in items if i.pair_id in pairs]
+        return items

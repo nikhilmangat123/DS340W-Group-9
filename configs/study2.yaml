@@ -1,0 +1,34 @@
+# Study 2: two judge changes on the 283 runs judged in Study 1, original level
+# only (docs/study2-plan.md). The full-transcript baseline is not re-run; its
+# verdicts come from results/experiment/full/verdicts.csv.
+# Run through ds340w/run_study2.py, which keeps the spend ledger.
+run_name: study2
+spend_cap: 15.0          # dollars of OpenAI spend for Study 2
+workers: 8
+
+source:
+  name: experiment_pairs
+  subset: all
+  keep_from: results/experiment/full/verdicts.csv
+
+transforms:
+  - identity
+
+judges:
+  - name: detection_blind
+    label: blind_gpt4o
+    model: gpt-4o-2024-08-06
+    workers: 4           # 450k tokens/min limit, as in Study 1
+  - name: detection_blind
+    label: blind_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+  - name: detection_check
+    label: check_gpt4o
+    model: gpt-4o-2024-08-06
+    workers: 4
+  - name: detection_check
+    label: check_gpt4o_mini
+    model: gpt-4o-mini-2024-07-18
+
+metrics:
+  - judge_rates

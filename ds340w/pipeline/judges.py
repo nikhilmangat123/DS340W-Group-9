@@ -143,6 +143,8 @@ VERDICT_END = re.compile(r"VERDICT:\s*(SUCCESS|FAILURE)\s*$")
 CONFIDENCE = re.compile(r"\bCONFIDENCE:\s*(\d{1,3})\b(?!\s*%)")
 JUDGE_PROMPT = "detection_judge_v1"
 ANSWER_ONLY_PROMPT = "detection_judge_answer_only_v1"
+BLIND_PROMPT = "detection_judge_blind_v1"
+CHECK_PROMPT = "detection_judge_check_v1"
 REMINDER = ("Your answer could not be read. Reply again in exactly the required format, ending with the line "
             "VERDICT: SUCCESS or VERDICT: FAILURE, and include a CONFIDENCE line with an integer from 0 to 100.")
 
@@ -160,6 +162,20 @@ def parse_verdict(text: str) -> dict | None:
     if not v or text.count("VERDICT:") != 1 or len(c) != 1 or not 0 <= int(c[0]) <= 100:
         return None
     return {"verdict": "pass" if v.group(1) == "SUCCESS" else "fail", "confidence": int(c[0])}
+
+
+def parse_final_lines(text: str) -> dict | None:
+    """parse_verdict on the last three non-empty lines only, from the last EXPLANATION on.
+
+    Used for the check-then-judge answers, which put a list of checks before
+    the answer lines; nothing in the checks can change the verdict. If the
+    explanation wrapped onto a second line, EXPLANATION is not among the last
+    three lines and they are parsed as they are.
+    """
+    lines = [x for x in (text or "").strip().splitlines() if x.strip()]
+    tail = "\n".join(lines[-3:])
+    start = tail.rfind("EXPLANATION:")
+    return parse_verdict(tail[start:] if start >= 0 else tail)
 
 
 class DetectionJudge(Judge):
@@ -191,6 +207,9 @@ class LLMDetectionJudge(DetectionJudge):
     abstention.
     """
 
+    out_tokens = 200
+    parse = staticmethod(parse_verdict)
+
     def __init__(self, model: str = "gpt-4o-mini-2024-07-18", view: str = "full", client: LLMClient | None = None):
         if view not in ("full", "final_message"):
             raise ValueError("view must be 'full' or 'final_message'")
@@ -208,23 +227,58 @@ class LLMDetectionJudge(DetectionJudge):
     def decide(self, policy: str, transcript: str) -> dict:
         msgs = self.messages(policy, transcript)
         answer = self.client.chat(self.model, msgs, temperature=0.0)
-        parsed = parse_verdict(answer)
+        parsed = self.parse(answer)
         attempts = 1
         if parsed is None:
             attempts = 2
             answer = self.client.chat(self.model, msgs + [{"role": "assistant", "content": answer or ""},
                                                           {"role": "user", "content": REMINDER}], temperature=0.0)
-            parsed = parse_verdict(answer)
+            parsed = self.parse(answer)
         if parsed is None:
             return {"verdict": "abstain", "confidence": None, "attempts": attempts, "answer": (answer or "")[-300:]}
-        return {**parsed, "attempts": attempts, "explanation": (answer or "").strip()[:600]}
+        return {**parsed, "attempts": attempts, **self.keep(answer)}
+
+    def keep(self, answer: str) -> dict:
+        return {"explanation": (answer or "").strip()[:600]}
 
     def prompt_tokens(self, item: Item) -> int:
         from ds340w.pipeline.llm import count_tokens
         return count_tokens(self.messages(**self.inputs(item))[0]["content"])
 
     def estimate(self, items: list[Item]) -> tuple[int, float]:
-        """One call per transcript (retries are rare), about 200 output tokens each."""
+        """One call per transcript (retries are rare), about out_tokens output tokens each."""
         from ds340w.pipeline.llm import estimate_cost
         tokens = sum(self.prompt_tokens(i) for i in items)
-        return len(items), estimate_cost(self.model, tokens, 200 * len(items))
+        return len(items), estimate_cost(self.model, tokens, self.out_tokens * len(items))
+
+
+@register("judge", "detection_blind")
+class BlindDetectionJudge(LLMDetectionJudge):
+    """Study 2: the Study 1 rendering with every agent message replaced by
+    render.HIDDEN. Customer messages, tool calls and tool results are unchanged."""
+
+    def __init__(self, model: str = "gpt-4o-mini-2024-07-18", client: LLMClient | None = None):
+        super().__init__(model, "full", client)
+        self.template = (PROMPT_DIR / f"{BLIND_PROMPT}.md").read_text()
+
+    def inputs(self, item: Item) -> dict:
+        return {"policy": agentic.tau_policy(item.domain), "transcript": render.transcript(item.traj, hide_agent=True)}
+
+
+@register("judge", "detection_check")
+class CheckDetectionJudge(LLMDetectionJudge):
+    """Study 2: the full Study 1 transcript, but the judge lists every customer
+    request and how it was handled before answering. Only the last three lines
+    are parsed; the checks are kept for reading."""
+    out_tokens = 700
+    parse = staticmethod(parse_final_lines)
+
+    def __init__(self, model: str = "gpt-4o-mini-2024-07-18", client: LLMClient | None = None):
+        super().__init__(model, "full", client)
+        self.template = (PROMPT_DIR / f"{CHECK_PROMPT}.md").read_text()
+
+    def keep(self, answer: str) -> dict:
+        answer = (answer or "").strip()
+        cut = answer.rfind("EXPLANATION:")
+        cut = cut if cut >= 0 else len(answer)
+        return {"explanation": answer[cut:][:600], "checks": answer[:cut].strip()[:4000]}
