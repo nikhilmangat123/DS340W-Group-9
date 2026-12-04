@@ -45,9 +45,10 @@ def main() -> int:
     ok2, lines2 = replay_rewards.run(workers=os.cpu_count() or 1)
 
     report.header("Summary")
-    report.status(ok1, "pass^k leaderboard reproduced", lines1[0])
-    report.status("equals" in lines1[1], "our pass^k matches the parent's display_metrics")
-    report.status(ok2, "saved rewards reproduced by replay", lines2[0].split(" saved")[0])
+    same_fn = "equals" in lines1[1]
+    checks = [report.status(ok1, "pass^k leaderboard reproduced", lines1[0]),
+              report.status(same_fn, "our pass^k matches the parent's display_metrics"),
+              report.status(ok2, "saved rewards reproduced by replay", lines2[0].split(" saved")[0])]
     for s in lines2[1:3]:
         print(f"  {'':6s} {s}")
     print()
@@ -58,10 +59,10 @@ def main() -> int:
     print("  Why some values differ: docs/parent-verification.md")
     print(f"  Finished in {time.time() - t0:.0f}s.")
     print()
-    failed = (not ok1) + (not ok2)
+    failed = checks.count(False)
     print("RESULT:", "ALL CHECKS PASSED" if not failed else
-          f"{failed} OF 2 CHECKS DID NOT MATCH EXACTLY (see docs/parent-verification.md)")
-    return 0 if ok1 and ok2 else 1
+          f"{failed} OF {len(checks)} CHECKS DID NOT MATCH EXACTLY (see docs/parent-verification.md)")
+    return 0 if not failed else 1
 
 
 if __name__ == "__main__":
