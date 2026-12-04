@@ -1,0 +1,17 @@
+# The parent implementation: tau-bench (Yao et al., ICLR 2025), installed from
+# GitHub at the commit our docs and saved runs refer to. Its MANIFEST.in ships
+# the retail and airline databases, so no separate data download is needed.
+# Needs git on the PATH. Verified with Python 3.12.12 on macOS (arm64).
+tau_bench @ git+https://github.com/sierra-research/tau-bench@59a200c6d575d595120f1cb70fea53cef0632f6b
+
+# tau-bench's own dependencies (unpinned in its setup.py), pinned to the
+# versions we verified.
+openai==3.63.0
+anthropic==2.17.0
+mistralai==3.11.0
+google-generativeai==0.8.6
+litellm==1.112.1
+tenacity==9.2.1
+termcolor==3.3.0
+numpy==2.5.5
+pydantic==2.14.4
