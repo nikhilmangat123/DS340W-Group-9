@@ -13,8 +13,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import sys
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -102,7 +104,7 @@ class LLMClient:
         kwargs = {"model": model, "messages": messages, "temperature": temperature}
         if response_format:
             kwargs["response_format"] = response_format
-        res = litellm.completion(**kwargs)
+        res = self._complete(litellm, kwargs)
         content = res.choices[0].message.content
         cost = (res._hidden_params or {}).get("response_cost") or 0.0
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,6 +114,18 @@ class LLMClient:
             self.calls += 1
             self.cost += cost
         return content
+
+    def _complete(self, litellm, kwargs: dict, tries: int = 8):
+        # rate limits and server hiccups are retried with growing waits; a failed try costs nothing
+        transient = (litellm.RateLimitError, litellm.APIConnectionError, litellm.Timeout,
+                     litellm.ServiceUnavailableError, litellm.InternalServerError)
+        for k in range(tries):
+            try:
+                return litellm.completion(**kwargs)
+            except transient:
+                if k == tries - 1:
+                    raise
+                time.sleep(min(60.0, 2.0 * 2 ** k) + random.random())
 
     def stats(self) -> str:
         return f"{self.calls} API calls, {self.cache_hits} answered from cache, ${self.cost:.4f} spent"
