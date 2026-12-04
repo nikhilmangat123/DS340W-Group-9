@@ -109,6 +109,32 @@ git -C /tmp/tau-bench-7362a17 checkout 7362a17
 python ds340w/replay_rewards.py --tau-bench-src /tmp/tau-bench-7362a17 --out-dir results/verification/at-7362a17
 ```
 
+## Running the experiment
+
+The main experiment of [docs/project-design.md](docs/project-design.md):
+every kept matched pair is shown to two judges at four narration levels
+(original, paraphrase, plain, polished) that differ only in the agent's own
+words. Needs `OPENAI_API_KEY` for the judges (gpt-4o-2024-08-06 and
+gpt-4o-mini-2024-07-18) and the `claude` command line logged in to a Claude
+subscription for the rewriter (see [docs/decisions.md](docs/decisions.md),
+D16 to D20). Every model call is cached under `results/cache/`, so a second
+run costs nothing and a stopped run resumes where it left off.
+
+Commands in video order:
+
+| # | Command | What it shows |
+|---|---|---|
+| 1 | `python -m pytest ds340w/tests` | all tests, no API calls: span extraction, the invariance checks, verdict parsing, metrics, the pipeline with fakes |
+| 2 | `python ds340w/run_experiment.py --stage data` | 145 of 174 pairs kept (13 replay mismatches, 16 tasks fixed later), `results/experiment/pairs.csv` and the label audit sheet |
+| 3 | `python ds340w/run_experiment.py --stage pilot --yes` | 20 pairs, four levels, gpt-4o-mini; rewrite pass rates, FAR and TAR at the original level, the automatic gate (`results/experiment/pilot/gate.json`, `examples.md`) |
+| 4 | `python ds340w/run_experiment.py --stage full --yes` | every kept pair, four levels, both judges, plus the answer-only judge |
+| 5 | `python ds340w/run_experiment.py --stage analysis` | tables, tests, regression and figures in `results/experiment/full/` |
+| 6 | `python ds340w/report_experiment.py` | the main table, the deltas (H1, H2), McNemar tests and the regression interaction |
+
+`python ds340w/run_experiment.py --yes` runs steps 2 to 5 in one go and stops
+at the pilot gate if it fails. OpenAI spend is added up in
+`results/experiment/spend.json` and capped at $40.
+
 ## Repository layout
 
 | Where | What |
