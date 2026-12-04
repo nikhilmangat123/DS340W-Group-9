@@ -18,6 +18,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TAU_DIR = REPO_ROOT / "third_party" / "tau-bench"
+TAU_JUDGE_DIR = REPO_ROOT / "third_party" / "tau-bench-judge"
 WW_DIR = REPO_ROOT / "third_party" / "who-and-when"
 
 # (agent model, domain) -> saved trajectory file

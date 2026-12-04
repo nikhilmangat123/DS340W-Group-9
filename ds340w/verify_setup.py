@@ -75,7 +75,9 @@ def main() -> int:
     print()
 
     print("Agentic data: τ-bench and Who&When (third_party/)")
-    for name, folder in (("τ-bench files match checksums", agentic.TAU_DIR), ("Who&When files match checksums", agentic.WW_DIR)):
+    for name, folder in (("τ-bench files match checksums", agentic.TAU_DIR),
+                         ("τ-bench judge script matches checksum", agentic.TAU_JUDGE_DIR),
+                         ("Who&When files match checksums", agentic.WW_DIR)):
         bad = agentic.checksum_failures(folder)
         ok &= line(PASS if not bad else FAIL, name, "unchanged from upstream" if not bad else f"{len(bad)} changed: {bad[:2]}")
     for m, d, n in (("gpt-4o", "retail", 460), ("gpt-4o", "airline", 200), ("claude-3.5-sonnet", "retail", 920), ("claude-3.5-sonnet", "airline", 400)):
