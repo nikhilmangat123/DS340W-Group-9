@@ -1,7 +1,6 @@
 # Agentic datasets (parent papers 2 and 3)
 
-The data from our first parent paper is described in `dataset-summary.md`. This
-file covers the two datasets added under `third_party/`. Counts were taken from
+This file covers the two datasets under `third_party/`. Counts were taken from
 the files with `ds340w/dataset_stats.py`; `ds340w/tests/test_agentic_data.py`
 pins them.
 

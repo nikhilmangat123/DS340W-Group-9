@@ -10,6 +10,3 @@ the checksums, so any accidental edit shows up as a failure.
 |---|---|---|
 | `tau-bench/` | Yao et al., τ-bench, ICLR 2025 | Saved agent trajectories (GPT-4o and Claude 3.5 Sonnet, retail and airline) and the two domain policies |
 | `who-and-when/` | Zhang et al., Who&When, ICML 2025 | 184 annotated multi-agent failure logs |
-
-The data from our first parent paper lives in the top-level `data/` folder,
-which is part of the UnlimitedJudge mirror and is kept byte-identical to it.
