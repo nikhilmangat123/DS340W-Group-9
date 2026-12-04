@@ -1,0 +1,23 @@
+# The parent's LLM judge (auto_error_identification.py) on the first 10 failed
+# GPT-4o retail runs, next to the database check. The fault judge is told every
+# run failed, so it never approves one: its FAR is 0 by construction and its
+# TAR is undefined. Needs OPENAI_API_KEY; answers are cached in results/cache/.
+run_name: parent_fault_judge
+
+source:
+  name: saved_runs
+  model: gpt-4o
+  domain: retail
+  outcome: fail
+  limit: 10
+
+transforms:
+  - identity
+
+judges:
+  - database_check
+  - name: fault_assignment
+    model: gpt-4.1-nano
+
+metrics:
+  - judge_rates

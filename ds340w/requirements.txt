@@ -1,6 +1,8 @@
 # DS 340W Group 9 - our own code.
 #
-# ds340w/agentic.py and the scripts built on it use only the standard library.
 # pytest runs the tests in ds340w/tests (they also run as plain scripts).
-# tiktoken is optional: dataset_stats.py uses it for token counts if present.
+# pyyaml reads the pipeline configs in configs/.
+# tiktoken is optional: dataset_stats.py and the cost estimates use it for
+# token counts if present (it comes with requirements-taubench.txt).
 pytest==9.2.0
+pyyaml==6.0.4

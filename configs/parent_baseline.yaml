@@ -1,0 +1,20 @@
+# Parent baseline: the authors' saved τ-bench runs, shown unchanged, judged by
+# the parent's own database check. pass^k should match the leaderboard (see
+# ds340w/reproduce_leaderboard.py) and the database check, being the ground
+# truth, should have FAR 0 and TAR 1. No API key needed.
+run_name: parent_baseline
+
+source:
+  name: saved_runs           # all 1980 saved runs; model/domain/outcome/limit filter them
+
+transforms:
+  - identity                 # the transcript as recorded (plain, paraphrase, polished: not written yet)
+
+judges:
+  - name: database_check
+    mode: saved              # "replay" recomputes each reward with env.calculate_reward()
+
+metrics:
+  - name: pass_hat_k
+    ks: [1, 2, 3, 4]
+  - judge_rates
