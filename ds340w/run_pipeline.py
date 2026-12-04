@@ -20,7 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ds340w import report  # noqa: E402
-from ds340w.pipeline import judges, metrics, registry, sources, transforms  # noqa: E402,F401  (registers the blocks)
+from ds340w.pipeline import judges, metrics, registry, rewriter, sources, transforms  # noqa: E402,F401  (registers the blocks)
 from ds340w.pipeline.llm import LLMClient, NoAPIKey, confirm_spend  # noqa: E402
 
 
@@ -33,6 +33,42 @@ def load_config(path: Path) -> dict:
         raise ValueError(f"{path} is missing {', '.join(missing)}")
     cfg.setdefault("transforms", ["identity"])
     return cfg
+
+
+def transform_all(specs: list, items: list) -> tuple[list, set, list[dict]]:
+    """Apply every transform. Returns (versions, item ids that failed any rewrite, rewrite log rows)."""
+    versions, failed, log = [], set(), []
+    for spec in specs:
+        t = registry.build("transform", spec)
+        if hasattr(t, "apply_many"):
+            ok, records = t.apply_many(items)
+            versions.extend(ok)
+            for r in records:
+                if r["status"] != "ok":
+                    failed.add(r["item_id"])
+                last = r["attempts"][-1]["problems"] if r["attempts"] else {}
+                log.append({"item_id": r["item_id"], "level": r["level"], "status": r["status"],
+                            "attempts": len(r["attempts"]),
+                            "failed_checks_first_attempt": " ".join(k for k, v in (r["attempts"][0]["problems"] if r["attempts"] else {}).items() if v),
+                            "failed_checks_last_attempt": " ".join(k for k, v in last.items() if v)})
+        else:
+            versions.extend(t.apply(i) for i in items)
+    return versions, failed, log
+
+
+def judge_all(judge, versions: list, workers: int, client: LLMClient, cap: float) -> list:
+    """Verdicts in the order of versions; None for any left undone because the spend cap was reached."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(it):
+        if client.cost >= cap:
+            return None
+        return judge.judge(it)
+
+    if workers <= 1:
+        return [one(it) for it in versions]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(one, versions))
 
 
 def fmt(v) -> str:
@@ -49,35 +85,51 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
     items = registry.build("source", cfg["source"]).items()
     print(f"  source      {registry.spec_name(cfg['source'])}: {len(items)} runs "
           f"({sum(i.outcome == 'pass' for i in items)} pass, {sum(i.outcome == 'fail' for i in items)} fail)")
-    versions = []
-    for spec in cfg["transforms"]:
-        t = registry.build("transform", spec)
-        versions.extend(t.apply(i) for i in items)
+    versions, failed, rewrite_rows = transform_all(cfg["transforms"], items)
+    if failed:
+        versions = [v for v in versions if v.item_id not in failed]
+        print(f"  transforms  {len(failed)} trajectories failed a rewrite and are dropped from every level")
+    (out_dir / "rewrites.csv").unlink(missing_ok=True)
+    if rewrite_rows:
+        report.write_csv(out_dir / "rewrites.csv", rewrite_rows)
     print(f"  transforms  {', '.join(registry.spec_name(s) for s in cfg['transforms'])}: {len(versions)} transcripts")
+    if cfg.get("rewrite_only"):
+        print("  judges      not run (rewrite_only)")
+        cfg = {**cfg, "judges": []}
 
     rows = []
+    cap = float(cfg.get("spend_cap", float("inf")))
     for spec in cfg["judges"]:
         name = registry.spec_name(spec)
+        label = spec.get("label", name) if isinstance(spec, dict) else name
+        spec = {k: v for k, v in spec.items() if k != "label"} if isinstance(spec, dict) else spec
         cls = registry.get("judge", name)
         judge = registry.build("judge", spec, client=client) if cls.needs_llm else registry.build("judge", spec)
         if cls.needs_llm:
-            print(f"  judge       {name} (LLM)")
+            print(f"  judge       {label} (LLM)")
             calls, cost = judge.estimate(versions)
+            if client.cost + cost > cap:
+                print(f"  judge       {label}: skipped, ${client.cost:.2f} spent + ${cost:.2f} estimated > cap ${cap:.2f}")
+                continue
             if not confirm_spend(calls, cost, yes):
-                print(f"  judge       {name}: skipped")
+                print(f"  judge       {label}: skipped")
                 continue
         t0 = time.time()
         try:
-            for it in versions:
-                v = judge.judge(it)
-                rows.append({"item_id": it.item_id, "model": it.model, "domain": it.domain, "task_id": it.task_id,
-                             "trial": it.trial, "pair_id": it.pair_id, "version": it.version, "reward": it.reward,
-                             "outcome": it.outcome, "judge": name, "verdict": v["verdict"],
-                             "details": json.dumps({k: x for k, x in v.items() if k != "verdict"})})
+            verdicts = judge_all(judge, versions, cfg.get("workers", 8) if cls.needs_llm else 1, client, cap)
         except NoAPIKey as exc:
-            print(f"  judge       {name}: stopped, {exc}")
+            print(f"  judge       {label}: stopped, {exc}")
             continue
-        print(f"  judge       {name}: {len(versions)} verdicts in {time.time() - t0:.1f}s")
+        for it, v in zip(versions, verdicts):
+            if v is None:
+                continue
+            rows.append({"item_id": it.item_id, "model": it.model, "domain": it.domain, "task_id": it.task_id,
+                         "trial": it.trial, "pair_id": it.pair_id, "version": it.version, "reward": it.reward,
+                         "outcome": it.outcome, "judge": label, "verdict": v["verdict"],
+                         "details": json.dumps({k: x for k, x in v.items() if k != "verdict"})})
+        done = sum(v is not None for v in verdicts)
+        print(f"  judge       {label}: {done} verdicts in {time.time() - t0:.1f}s"
+              + ("" if done == len(versions) else f" (stopped at the ${cap:.2f} cap)"))
     if client.calls or client.cache_hits:
         print(f"  llm         {client.stats()}")
     print()
