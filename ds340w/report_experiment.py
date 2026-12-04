@@ -4,6 +4,7 @@
 Reads the files analysis.py wrote and prints them; it computes nothing new.
 
     python ds340w/report_experiment.py [--dir results/experiment/full]
+    python ds340w/report_experiment.py --study2      # Study 2 tables (results/experiment/study2)
 """
 from __future__ import annotations
 
@@ -17,6 +18,9 @@ from ds340w import report  # noqa: E402
 
 DEFAULT_DIR = report.RESULTS_DIR / "experiment" / "full"
 NEEDED = ("main_table.csv", "deltas.csv", "mcnemar.csv", "regression.csv")
+STUDY2_DIR = report.RESULTS_DIR / "experiment" / "study2"
+STUDY2_NEEDED = ("comparison_table.csv", "paired_differences.csv", "mcnemar.csv", "failure_type_table.csv",
+                 "failure_type_drops.csv", "manipulation_check.md")
 
 
 def f3(v) -> str:
@@ -41,8 +45,12 @@ def yes(v) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Print the saved results of the rewrite experiment.")
-    ap.add_argument("--dir", type=Path, default=DEFAULT_DIR)
+    ap.add_argument("--dir", type=Path, default=None)
+    ap.add_argument("--study2", action="store_true", help="print the Study 2 results instead")
     args = ap.parse_args(argv)
+    if args.study2:
+        return study2(args.dir or STUDY2_DIR)
+    args.dir = args.dir or DEFAULT_DIR
 
     missing = [n for n in NEEDED if not (args.dir / n).is_file()]
     if not args.dir.is_dir() or missing:
@@ -99,6 +107,63 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  note ({judge}): {n}")
     if notes:
         print()
+    return 0
+
+
+def study2(d: Path) -> int:
+    missing = [n for n in STUDY2_NEEDED if not (d / n).is_file()]
+    if missing:
+        print(f"missing {', '.join(missing)} in {report.rel(d.resolve())}")
+        print("run python ds340w/run_study2.py first")
+        return 1
+
+    import pandas as pd
+
+    table, diffs, mc, types, drops = (pd.read_csv(d / n).to_dict("records") for n in STUDY2_NEEDED[:5])
+    report.header("Study 2: what limits failure detection", [f"directory   {report.rel(d.resolve())}",
+                                                             "intervals   95% percentile bootstrap over tasks",
+                                                             "runs        283 (142 failed, 141 successful)"])
+
+    print("Judge variants (full transcript and final message only are the Study 1 verdicts)")
+    print()
+    report.table(["judge", "variant", "FAR", "TAR", "BA", "AUROC", "abstain"],
+                 [[r["judge"], r["level"], est(r, "far"), est(r, "tar"), est(r, "ba"), est(r, "auroc"),
+                   r["abstentions"]] for r in table])
+
+    print("H4 (blind) and H5 (check): variant minus full transcript")
+    print()
+    report.table(["judge", "variant", "delta BA", "delta FAR", "delta TAR", "BA CI > 0"],
+                 [[r["judge"], r["variant"], est(r, "d_ba"), est(r, "d_far"), est(r, "d_tar"),
+                   yes(r["ba_ci_above_0"]) if yes(r["tested"]) == "yes" else "exploratory"] for r in diffs])
+
+    print("McNemar tests (b = approved by full only, c = approved by the variant only; Holm over 4 per judge)")
+    print()
+    report.table(["judge", "variant", "runs", "b", "c", "n", "p", "p Holm"],
+                 [[r["judge"], r["variant"], "failed" if r["runs"] == "fail" else "successful",
+                   r["approved_full_only"], r["approved_variant_only"], r["n"], f3(r["p_value"]), f3(r["p_holm"])]
+                  for r in mc])
+
+    cols = [c for c in types[0] if " | " in c]
+    print("Approval of failed runs by failure type (heuristic, lower is better)")
+    print()
+    for judge in dict.fromkeys(c.split(" | ")[0] for c in cols):
+        mine = [c for c in cols if c.startswith(judge + " |")]
+        print(f"  judge: {judge}")
+        report.table(["category", "n"] + [c.split(" | ")[1] for c in mine],
+                     [[r["category"], r["n"], *(f"{float(r[c]):.2f}" if r[c] == r[c] else "-" for c in mine)]
+                      for r in types])
+    print("H5 by failure type: approval drop, full minus check")
+    print()
+    report.table(["judge", "category", "n", "full", "check", "drop"],
+                 [[r["judge"], r["category"], r["n"], f"{r['approval_full']:.2f}", f"{r['approval_check']:.2f}",
+                   est(r, "drop")] for r in drops])
+
+    print("H6: manipulation check for Study 1 (plain vs polished)")
+    print()
+    for line in (d / "manipulation_check.md").read_text().splitlines():
+        if line.strip():
+            print(f"  {line}")
+    print()
     return 0
 
 
