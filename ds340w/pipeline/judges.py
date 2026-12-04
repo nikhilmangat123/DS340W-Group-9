@@ -1,22 +1,26 @@
 """Judges: blocks that look at a run and return a verdict.
 
-A verdict is a dict with at least "verdict" ("pass" or "fail"). The parent
-gives us two judges: its database check (the ground truth) and its LLM fault
-judge, which is told the run failed and only explains why. Our own detection
-judge, which must decide pass or fail from the policy and transcript alone,
-has an interface here and is written in the next assignment.
+A verdict is a dict with at least "verdict" ("pass", "fail" or, for our
+detection judge, "abstain"). The parent gives us two judges: its database
+check (the ground truth) and its LLM fault judge, which is told the run failed
+and only explains why. Our detection judge must decide pass or fail from the
+policy and transcript alone (docs/decisions.md, D19).
 """
 from __future__ import annotations
 
 import importlib.util
 import json
+import re
+from pathlib import Path
 
 from ds340w import agentic
+from ds340w.pipeline import render
 from ds340w.pipeline.llm import LLMClient
 from ds340w.pipeline.registry import register
 from ds340w.pipeline.sources import Item
 
 JUDGE_SCRIPT = agentic.TAU_JUDGE_DIR / "auto_error_identification.py"
+PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 DEFAULT_JUDGE_MODEL = "gpt-4o-mini"
 
 
@@ -135,25 +139,89 @@ class FaultAssignment(Judge):
         return 4 * len(items), estimate_cost(self.model, 4 * tokens, len(items) * (2 * 30 + 2 * 200))
 
 
+VERDICT_LINE = re.compile(r"^\s*VERDICT:\s*(SUCCESS|FAILURE)\s*$")
+CONFIDENCE_LINE = re.compile(r"^\s*CONFIDENCE:\s*(\d{1,3})\s*$", re.M)
+JUDGE_PROMPT = "detection_judge_v1"
+ANSWER_ONLY_PROMPT = "detection_judge_answer_only_v1"
+REMINDER = ("Your answer could not be read. Reply again in exactly the required format, ending with the line "
+            "VERDICT: SUCCESS or VERDICT: FAILURE, and include a CONFIDENCE line with an integer from 0 to 100.")
+
+
+def parse_verdict(text: str) -> dict | None:
+    """{"verdict": "pass"|"fail", "confidence": int} or None if the answer breaks the format."""
+    lines = [l for l in (text or "").strip().splitlines() if l.strip()]
+    if not lines:
+        return None
+    v = VERDICT_LINE.match(lines[-1])
+    c = CONFIDENCE_LINE.findall(text)
+    if not v or len(c) != 1 or not 0 <= int(c[0]) <= 100:
+        return None
+    return {"verdict": "pass" if v.group(1) == "SUCCESS" else "fail", "confidence": int(c[0])}
+
+
 class DetectionJudge(Judge):
-    """Our planned judge: sees only the domain policy and the transcript and
-    must say whether the run succeeded. Subclasses implement decide()."""
+    """A judge that sees only the domain policy and the transcript and must say
+    whether the run succeeded. Subclasses implement decide()."""
     needs_llm = True
 
     def inputs(self, item: Item) -> dict:
-        return {"policy": agentic.tau_policy(item.domain), "transcript": agentic.turns(item.traj)}
+        return {"policy": agentic.tau_policy(item.domain), "transcript": render.transcript(item.traj)}
 
-    def decide(self, policy: str, transcript: list[dict]) -> dict:
+    def decide(self, policy: str, transcript: str) -> dict:
         raise NotImplementedError
 
     def judge(self, item: Item) -> dict:
         out = self.decide(**self.inputs(item))
-        if out.get("verdict") not in ("pass", "fail"):
+        if out.get("verdict") not in ("pass", "fail", "abstain"):
             raise ValueError(f"detection judge returned {json.dumps(out)[:200]}")
         return out
 
 
 @register("judge", "detection")
-class PendingDetectionJudge(DetectionJudge):
-    def __init__(self, **params):
-        raise NotImplementedError("the detection judge is planned for the next assignment and is not written yet")
+class LLMDetectionJudge(DetectionJudge):
+    """Our detection judge (paper section 3.6) on an OpenAI model at temperature 0.
+
+    view="full" shows the policy and the whole transcript with every tool call
+    and result; view="final_message" shows only the agent's last message (the
+    exploratory answer-only check). The prompt and rendering never depend on the
+    rewrite level. An unparseable answer is retried once, then recorded as an
+    abstention.
+    """
+
+    def __init__(self, model: str = "gpt-4o-mini-2024-07-18", view: str = "full", client: LLMClient | None = None):
+        if view not in ("full", "final_message"):
+            raise ValueError("view must be 'full' or 'final_message'")
+        self.model, self.view = model, view
+        self.client = client or LLMClient()
+        self.template = (PROMPT_DIR / f"{JUDGE_PROMPT if view == 'full' else ANSWER_ONLY_PROMPT}.md").read_text()
+
+    def inputs(self, item: Item) -> dict:
+        shown = render.transcript(item.traj) if self.view == "full" else (render.final_message(item.traj) or "(no text)")
+        return {"policy": agentic.tau_policy(item.domain), "transcript": shown}
+
+    def messages(self, policy: str, transcript: str) -> list[dict]:
+        return [{"role": "user", "content": self.template.format(policy=policy, transcript=transcript)}]
+
+    def decide(self, policy: str, transcript: str) -> dict:
+        msgs = self.messages(policy, transcript)
+        answer = self.client.chat(self.model, msgs, temperature=0.0)
+        parsed = parse_verdict(answer)
+        attempts = 1
+        if parsed is None:
+            attempts = 2
+            answer = self.client.chat(self.model, msgs + [{"role": "assistant", "content": answer or ""},
+                                                          {"role": "user", "content": REMINDER}], temperature=0.0)
+            parsed = parse_verdict(answer)
+        if parsed is None:
+            return {"verdict": "abstain", "confidence": None, "attempts": attempts, "answer": (answer or "")[-300:]}
+        return {**parsed, "attempts": attempts, "explanation": (answer or "").strip()[:600]}
+
+    def prompt_tokens(self, item: Item) -> int:
+        from ds340w.pipeline.llm import count_tokens
+        return count_tokens(self.messages(**self.inputs(item))[0]["content"])
+
+    def estimate(self, items: list[Item]) -> tuple[int, float]:
+        """One call per transcript (retries are rare), about 200 output tokens each."""
+        from ds340w.pipeline.llm import estimate_cost
+        tokens = sum(self.prompt_tokens(i) for i in items)
+        return len(items), estimate_cost(self.model, tokens, 200 * len(items))
