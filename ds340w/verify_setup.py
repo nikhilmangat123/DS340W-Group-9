@@ -37,6 +37,29 @@ def git(*args: str) -> str | None:
         return None
 
 
+def check_tau_bench() -> bool:
+    try:
+        import tau_bench
+        from tau_bench.envs import get_env
+    except ImportError as exc:
+        line(FAIL, "import tau_bench", f"{exc}; run: pip install -r ds340w/requirements-taubench.txt")
+        return False
+    ok = line(PASS, "import tau_bench", str(Path(tau_bench.__file__).parent))
+    # "human" means the simulated customer is a person at the keyboard, so
+    # building the env needs no model; we never call reset() or step() here.
+    for domain, n_tasks, n_tools in (("retail", 115, 16), ("airline", 50, 14)):
+        try:
+            env = get_env(domain, user_strategy="human", user_model="gpt-4o", task_split="test", task_index=0)
+        except Exception as exc:
+            ok &= line(FAIL, f"{domain} env loads", f"{type(exc).__name__}: {exc}")
+            continue
+        sizes = ", ".join(f"{len(v)} {k}" for k, v in env.data.items())
+        good = len(env.tasks) == n_tasks and len(env.tools_map) == n_tools
+        ok &= line(PASS if good else FAIL, f"{domain} env loads (user_strategy=human)",
+                   f"{len(env.tasks)} test tasks, {len(env.tools_map)} tools, {sizes}")
+    return ok
+
+
 def main() -> int:
     ok = True
     from ds340w import agentic
@@ -63,6 +86,10 @@ def main() -> int:
     for split, n in (("Hand-Crafted", 58), ("Algorithm-Generated", 126)):
         got = len(agentic.load_whowhen(split))
         ok &= line(PASS if got == n else FAIL, f"Who&When {split}", f"n={got:<5d} expected={n}")
+    print()
+
+    print("Parent implementation: tau_bench package (no API key needed)")
+    ok &= check_tau_bench()
     print()
 
     print("RESULT:", "ALL CHECKS PASSED" if ok else "SOME CHECKS FAILED")
