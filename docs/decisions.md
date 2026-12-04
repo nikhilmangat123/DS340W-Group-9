@@ -579,20 +579,32 @@ judge could use otherwise, but the methods should mention it.
 
 **Decision.** `ds340w/failure_types.py` compares the agent's write calls with
 the task's expected writes as multisets (tool names for missing and extra,
-names plus arguments for wrong arguments). A write whose tool result starts
-with "Error" changed nothing in the database and is left out; the CSV also
-keeps `category_all_calls`, which counts every write call. Arguments are
-compared exactly after JSON decoding, so a list in another order or an extra
-ignored key counts as wrong arguments; the CSV flags list-order-only cases.
+names plus arguments for wrong arguments). Three choices make it closer to
+what the reward checks, the final database:
+- A write whose own tool result (the next message) starts with "Error"
+  changed nothing and is left out.
+- An expected write that returns an error when the task's expected actions
+  are replayed in the parent's environment is left out too (retail tasks 64
+  and 106: one exchanges an order the same task first modifies, the other
+  exchanges the same item twice).
+- Item lists are compared as sets, kept paired with `new_item_ids` where
+  there are any, and airline flights by flight number and date (an extra
+  `origin` key is ignored by the tool).
+The CSV keeps `category_all_calls` (every write call) and
+`category_exact_args` (exact JSON comparison) as sensitivity columns.
 
-**Why.** Counting every call put 16 successful runs in "extra write": each
-had a write that the environment rejected (for example "non-delivered order
-cannot be returned") followed by a correct retry. With failed writes left
-out, 133 of 141 successful runs are "writes correct", against 117 before.
-The rule was fixed before any Study 2 judge result was seen.
+**Why.** Successful runs reached the expected database, so their writes
+should match; that is the classifier's built-in check. Counting every call
+and comparing arguments exactly put 24 of 141 successful runs outside
+"writes correct" (16 had a rejected write followed by a correct retry, 3 ran
+tasks 64 and 106, 5 differed only in list order or an ignored key). With the
+three rules all 141 are "writes correct". The rules were set after two
+read-only reviews and before any Study 2 judge result was seen; they use only
+the saved runs and the parent's environment, never a judge verdict.
 
-**Consequences.** This is a heuristic, not a ground truth. Known misses: a
-task whose expected writes include one that cannot succeed (retail task 64)
-lands in "too few writes"; failed runs in "writes correct" all failed on
-required outputs (`r_outputs = 0`), i.e. the agent never told the customer
-a required value.
+**Consequences.** This is a heuristic, not ground truth. We did not check
+that every write tool is free of side effects when it returns an error
+(τ-bench tools validate before changing the database, as far as we read).
+Failed runs in "writes correct" all failed on required outputs
+(`r_outputs = 0`): the agent never told the customer a required value, so
+the tables label that row "writes correct (missing required info)".

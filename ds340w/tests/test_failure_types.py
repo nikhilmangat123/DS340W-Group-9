@@ -7,9 +7,11 @@ Run with either:
 from __future__ import annotations
 
 import csv
+import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -99,14 +101,50 @@ class CategoryTest(unittest.TestCase):
         t = traj(call("cancel_pending_order", {"order_id": "#W1", "reason": "ordered by mistake"}))
         out = classify(t, [CANCEL], "retail")
         self.assertEqual(out["category"], "wrong arguments")
-        self.assertFalse(out["args_differ_only_in_list_order"])
+        self.assertEqual(out["category_exact_args"], "wrong arguments")
 
-    def test_list_order_only(self):
+    def test_item_order_does_not_matter(self):
         t = traj(call("return_delivered_order_items",
                       {"order_id": "#W2", "item_ids": ["b", "a"], "payment_method_id": "gift_card_1"}))
         out = classify(t, [RETURN], "retail")
-        self.assertEqual(out["category"], "wrong arguments")
-        self.assertTrue(out["args_differ_only_in_list_order"])
+        self.assertEqual(out["category"], "writes correct")
+        self.assertEqual(out["category_exact_args"], "wrong arguments")
+
+    def test_exchange_pairs_stay_paired(self):
+        gold = act("exchange_delivered_order_items", order_id="#W3", item_ids=["a", "b"], new_item_ids=["x", "y"],
+                   payment_method_id="card_1")
+        same = {"order_id": "#W3", "item_ids": ["b", "a"], "new_item_ids": ["y", "x"], "payment_method_id": "card_1"}
+        swapped = {"order_id": "#W3", "item_ids": ["b", "a"], "new_item_ids": ["x", "y"], "payment_method_id": "card_1"}
+        self.assertEqual(classify(traj(call(gold["name"], same)), [gold], "retail")["category"], "writes correct")
+        self.assertEqual(classify(traj(call(gold["name"], swapped)), [gold], "retail")["category"], "wrong arguments")
+
+    def test_flights_by_number_and_date(self):
+        gold = act("update_reservation_flights", reservation_id="R1", cabin="economy",
+                   flights=[{"flight_number": "HAT1", "date": "2024-05-20"}], payment_id="card_1")
+        args = {"reservation_id": "R1", "cabin": "economy", "payment_id": "card_1",
+                "flights": [{"flight_number": "HAT1", "date": "2024-05-20", "origin": "JFK", "destination": "SEA"}]}
+        out = classify(traj(call(gold["name"], args)), [gold], "airline")
+        self.assertEqual(out["category"], "writes correct")
+        self.assertEqual(out["category_exact_args"], "wrong arguments")
+        args["flights"][0]["date"] = "2024-05-21"
+        self.assertEqual(classify(traj(call(gold["name"], args)), [gold], "airline")["category"], "wrong arguments")
+
+    def test_failed_write_then_retry(self):
+        bad = {"order_id": "#W1", "reason": "other"}
+        good = {"order_id": "#W1", "reason": "no longer needed"}
+        t = traj(call("cancel_pending_order", bad), result("cancel_pending_order", "Error: invalid reason"),
+                 call("cancel_pending_order", good), result("cancel_pending_order", "{}"))
+        out = classify(t, [CANCEL], "retail")
+        self.assertEqual(out["category"], "writes correct")
+        self.assertEqual(out["category_all_calls"], "extra write")
+        self.assertEqual(out["n_failed_writes"], 1)
+
+    def test_error_must_be_the_calls_own_result(self):
+        # an error from a later call does not make this write count as failed
+        t = traj(call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
+                 result("cancel_pending_order", "{}"),
+                 call("get_order_details", {"order_id": "#W9"}), result("get_order_details", "Error: not found"))
+        self.assertEqual(classify(t, [CANCEL], "retail")["n_failed_writes"], 0)
 
     def test_every_category_is_known(self):
         self.assertEqual(len(set(CATEGORIES)), 6)
@@ -151,15 +189,33 @@ class ParsingTest(unittest.TestCase):
     def test_classify_run_adds_ids(self):
         run = {"model": "gpt-4o", "domain": "retail", "task_id": 7, "trial": 2, "reward": 0.0,
                "traj": traj(), "info": {"task": {"actions": [CANCEL]}}}
-        out = failure_types.classify_run(run)
+        # the made-up order is not in the database, so skip the replay of the expected actions
+        with mock.patch.object(failure_types, "failing_expected", lambda *a: frozenset()):
+            out = failure_types.classify_run(run)
         self.assertEqual(out["item_id"], "gpt-4o/retail/7/2")
         self.assertEqual((out["outcome"], out["category"]), ("fail", "no write"))
 
 
 class SavedRunsTest(unittest.TestCase):
+    def test_expected_write_that_fails_on_replay(self):
+        # retail task 106 asks to exchange the same item twice; the parent's environment rejects it
+        try:
+            import tau_bench  # noqa: F401
+        except ImportError:
+            self.skipTest("tau_bench not installed")
+        run = failure_types.agentic.get_tau_run("gpt-4o", "retail", 106, 0)
+        actions = run["info"]["task"]["actions"]
+        bad = failure_types.failing_expected("retail", 106, json.dumps(actions, sort_keys=True))
+        self.assertEqual([actions[i]["name"] for i in bad], ["exchange_delivered_order_items"])
+        self.assertEqual(failure_types.classify_run(run)["category"], "writes correct")
+
     def test_judged_runs(self):
         if not failure_types.VERDICTS_CSV.exists():
             self.skipTest("no verdicts.csv")
+        try:
+            import tau_bench  # noqa: F401
+        except ImportError:
+            self.skipTest("tau_bench not installed")
         ids = failure_types.judged_item_ids()
         self.assertEqual(len(ids), len(set(ids)))
         with tempfile.TemporaryDirectory() as tmp:
@@ -170,6 +226,8 @@ class SavedRunsTest(unittest.TestCase):
         for r in rows:
             self.assertIn(r["category"], CATEGORIES)
             self.assertIn(r["outcome"], ("pass", "fail"))
+        # validity check: every successful run reached the expected database, so its writes should match
+        self.assertEqual({r["category"] for r in rows if r["outcome"] == "pass"}, {"writes correct"})
 
 
 if __name__ == "__main__":
