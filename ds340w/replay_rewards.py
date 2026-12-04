@@ -20,6 +20,7 @@ import json
 import os
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -100,6 +101,18 @@ def replay_run(env, run: dict) -> dict:
     return out
 
 
+def likely_cause(domain: str, task_id: int) -> str:
+    """Which upstream change a reward mismatch falls under (see docs/parent-verification.md)."""
+    from tau_bench.envs.airline.tasks_test import TASKS as AIRLINE
+    from tau_bench.envs.retail.tasks_test import TASKS_TEST as RETAIL
+
+    if domain == "retail" and task_id == 33:
+        return "expected output removed from retail task 33 (7dd6d0d)"
+    if (RETAIL if domain == "retail" else AIRLINE)[task_id].outputs:
+        return "task has expected outputs; reward now also checks the database (718ffa1)"
+    return "other"
+
+
 def first_difference(a: str, b: str) -> tuple[str, str]:
     i = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), min(len(a), len(b)))
     start = max(0, i - 40)
@@ -173,6 +186,7 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
                     "first_diff_message": d.get("message", ""), "first_diff_tool": d.get("tool", ""),
                     "saved_output": saved_txt, "replayed_output": replayed_txt,
                     "saved_mentions_province": "province" in d.get("saved", ""),
+                    "reward_mismatch_cause": "" if same_reward else likely_cause(domain, r["task_id"]),
                 })
         total += len(runs)
         matched += n_match
@@ -190,8 +204,12 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
     mismatch_csv = report.write_csv(out_dir / "replay_mismatches.csv", mismatch_rows, [
         "model", "domain", "task_id", "trial", "saved_reward", "replayed_reward", "reward_match",
         "tool_outputs_differing", "first_diff_message", "first_diff_tool", "saved_output",
-        "replayed_output", "saved_mentions_province"])
+        "replayed_output", "saved_mentions_province", "reward_mismatch_cause"])
     reward_mismatch = [m for m in mismatch_rows if not m["reward_match"]]
+    if reward_mismatch:
+        print("Runs whose reward differs, by task")
+        causes = Counter(m["reward_mismatch_cause"] for m in reward_mismatch)
+        report.table(["runs", "task"], [[n, c] for c, n in causes.most_common()])
     province = sum(m["saved_mentions_province"] for m in mismatch_rows)
     lines = [
         f"{matched}/{total} saved rewards reproduced by the parent's calculate_reward()",
