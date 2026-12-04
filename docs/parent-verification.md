@@ -86,7 +86,7 @@ what a replay produces:
 |---|---|---|---|
 | `718ffa1` (merged in PR #15 and #16, 2024-12-10) | 2024-11-10 | `calculate_reward()` now checks the database state on every task. Before, a task with expected outputs was scored on the outputs alone. | 106 runs saved as passes now score 0 (27 gpt-4o retail, 72 Sonnet retail, 7 Sonnet airline) |
 | `7dd6d0d` | 2024-12-12 | Retail test task 33 loses its expected output `1093.34`. | 8 runs change reward |
-| `404f33e` | 2025-01-16 | "Remove all references to province": every user address in both `users.json` files renames `province` to `state`; one ground-truth action (retail task 34) follows. | 1677 of the 1685 runs with any difference first differ on this field. It changes one reward: Sonnet retail task 111 trial 2 (saved 0, replayed 1), where the ground truth rewrites the user's address and the agent did not. With `province` in the data that rewrite changed the database; with `state` it is a no-op. |
+| `404f33e` | 2025-01-16 | "Remove all references to province": every user address in both `users.json` files renames `province` to `state`; one ground-truth action (retail task 34) follows. | All 1677 runs whose tool outputs differ first differ on this field (the other 8 of the 1685 listed runs differ only in reward). It changes one reward: Sonnet retail task 111 trial 2 (saved 0, replayed 1), where the ground truth rewrites the user's address and the agent did not. With `province` in the data that rewrite changed the database; with `state` it is a no-op. |
 
 That accounts for 115 of the 116 reward differences. The remaining one is a
 recording artifact described below.
@@ -128,7 +128,41 @@ A test run before this one reported 199 of 200 for GPT-4o airline. This
 version reproduces 200 of 200 at the pinned commit. We did not keep the test
 code, so we cannot say which run differed.
 
-## 3. What this does and does not show
+## 3. Live run and the parent's LLM judge
+
+Both need `OPENAI_API_KEY`, print an estimated cost and call count before any
+call, and stop there without a key. As of 2026-12-04 neither has been run
+with a key, so there are no results for them yet.
+
+- `ds340w/run_parent_live.py` calls `tau_bench.run.run` with the tool-calling
+  agent, gpt-4o-mini as agent and simulated customer, airline tasks 0-9, one
+  trial. Estimate: about 231 calls and $0.16 (from GPT-4o's saved
+  conversations on the same tasks, priced with litellm's table). `--full`
+  (all 50 tasks, about $0.61) compares pass^1 with the leaderboard's
+  gpt-4o-mini airline value of 0.225, whose customer model and trial count the
+  README does not state. A dry run with litellm's `mock_response` (no network)
+  went through the parent's loop, the results file and our report.
+- `ds340w/run_parent_judge.py` runs `fault_assignment_analysis` and
+  `fault_type_analysis` from `auto_error_identification.py`, unchanged, on the
+  first 10 failed GPT-4o retail runs. Default judge model: gpt-4.1-nano, the
+  cheapest OpenAI model in litellm's table that accepts the parent's request
+  (gpt-5-nano is cheaper but rejects the temperature the parent always sends).
+  Estimate: at most 40 calls, about $0.01. With a stub client in place of the
+  model the whole path runs offline (a test does this).
+
+Things we noticed in the parent's judge, which we keep as they are:
+
+- For tasks with expected outputs, `display_context` builds the prompt
+  without the trajectory, so the judge never sees the conversation it is
+  asked about.
+- `display_traj` prints only each message's `content`, so GPT-4o's tool calls
+  appear as "Assistant: None".
+- The fault-type options say "The user called the wrong tool" where the agent
+  is meant.
+- On an error the parent's API writes a report to `~/.llm-primitives/log/`,
+  outside the repository.
+
+## 4. What this does and does not show
 
 It shows that the parent's metric code, environment, tools and reward
 function, installed from the pinned commit, reproduce the published

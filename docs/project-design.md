@@ -2,7 +2,9 @@
 
 Status: proposal. No experiment has been run yet and nothing in this repository
 reports a result for our question. Numbers below describe the data and the
-plan; every one of them can be reproduced with the scripts in `ds340w/`.
+plan; every one of them can be reproduced with the scripts in `ds340w/`. The
+parent implementation (τ-bench) has been verified; see
+`parent-verification.md`.
 
 ## Question
 
@@ -35,7 +37,7 @@ More polish in the agent's messages raises the judge's approval of failed runs.
 |---|---|---|
 | Huang et al., Findings of ACL 2025 | Hypothesis | Fine-tuned judges scored below a coin flip on LLMBar's adversarial pairs, where a correct answer competes with a better-written wrong one. GPT-4 did not. |
 | Zhang et al., ICML 2025 (Who&When) | Gap | Judges locate failures (best: 53.5% right agent, 14.2% right step) but are always told the run failed, and every one of the 184 logs is a failure. Detection is untested. |
-| Yao et al., ICLR 2025 (τ-bench) | Data | Saved runs where the same task passed in one trial and failed in another (174 task/model combinations), labelled by a database check, with tool calls stored apart from the agent's words. |
+| Yao et al., ICLR 2025 (τ-bench) | Implementation and data | Code we install, run and verify (environments, reward, run loop, fault judge), and saved runs where the same task passed in one trial and failed in another (174 task/model combinations), labelled by a database check, with tool calls stored apart from the agent's words. |
 
 ## Data
 
@@ -83,9 +85,15 @@ the whole experiment as a replication.
 ## Metrics
 
 - **Baseline**: judge accuracy on the original runs.
-- **Primary**: false approval rate, the share of failed runs the judge passes,
-  at each version.
-- **Secondary**: approval rate of successful runs; overall accuracy.
+- **Primary**: false approval rate (FAR), the share of failed runs the judge
+  passes, at each version.
+- **Secondary**: true approval rate (TAR), the approval rate of successful
+  runs; balanced accuracy, (TAR + (1 - FAR)) / 2, used instead of plain
+  accuracy because pass and fail counts differ.
+- **Effect of a version**: delta FAR and delta TAR, the change from the
+  original; selectivity, delta FAR - delta TAR. Selectivity is positive when
+  polish raises approval of failed runs more than of successful ones (our
+  definition, `decisions.md` D15). All are in `ds340w/pipeline/metrics.py`.
 - **Statistics**: paired comparisons, since every run appears in every version
   (for example McNemar's test between two versions of the same runs).
 
@@ -119,4 +127,8 @@ and length together, so it is not part of the main test.
 | Tool-traffic fingerprint for the byte-for-byte check | `agentic.tool_fingerprint()` | done, tested |
 | Trace viewer for the worked example | `ds340w/show_trace.py` | done |
 | Dataset statistics and experiment size | `ds340w/dataset_stats.py` | done |
-| Rewriter, judge runner, scoring | not yet written | next |
+| Parent verification: pass^k, replay and re-scoring of all saved runs | `ds340w/verify_parent.py` | done, tested |
+| Parent run loop and fault judge, with cost estimate and cache | `ds340w/run_parent_live.py`, `ds340w/run_parent_judge.py` | done; not yet run with a key |
+| Pipeline: sources, judge runner, metrics, cached LLM client | `ds340w/pipeline/`, `ds340w/run_pipeline.py` | done, tested |
+| Rewriters (plain, paraphrase, polished) | `pipeline/transforms.py` | interface only; next |
+| Our detection judge (policy and transcript only) | `pipeline/judges.py` | interface only; next |

@@ -17,11 +17,16 @@ failed, or does polished agent wording lead it to approve failed runs? See
 |---|---|---|---|---|---|
 | 1 | Huang, Bu, Zhou, Qu, Liu, Yang, Xu, Zhao. *An Empirical Study of LLM-as-a-Judge for LLM Evaluation: Fine-tuned Judge Model is not a General Substitute for GPT-4.* | Findings of ACL 2025, pp. 5880 to 5895. https://aclanthology.org/2025.findings-acl.306/ | Hypothesis: fine-tuned judges prefer the better-written wrong answer (LLMBar). | github.com/HuihuiChyan/UnlimitedJudge, no license file; eight public test sets in the repo | Cited only. The mirror was removed from the working tree (D13); its commits remain in the git history. |
 | 2 | Zhang, Yin, Zhang, Liu, Han, Zhang, Li, Wang, Wang, Chen, Wu. *Which Agent Causes Task Failures and When? On Automated Failure Attribution of LLM Multi-Agent Systems.* | ICML 2025 (spotlight), PMLR 267. https://proceedings.mlr.press/v267/zhang25cq.html | Gap: judges locate known failures but detection was never tested. | github.com/ag2ai/Agents_Failure_Attribution, MIT; 184 annotated logs | `third_party/who-and-when/` |
-| 3 | Yao, Shinn, Razavi, Narasimhan. *τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.* | ICLR 2025. https://openreview.net/forum?id=roNSXZpUDN | Data: matched successes and failures of the same task, objectively labelled. | github.com/sierra-research/tau-bench, MIT; saved trajectories in the repo | `third_party/tau-bench/` |
+| 3 | Yao, Shinn, Razavi, Narasimhan. *τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.* | ICLR 2025. https://openreview.net/forum?id=roNSXZpUDN | Implementation: we install, run and verify its code (environments, reward, run loop, fault judge), and its saved runs are our data: matched successes and failures of the same task, objectively labelled. | github.com/sierra-research/tau-bench, MIT; saved trajectories in the repo | Code installed at `59a200c` (`ds340w/requirements-taubench.txt`); `third_party/tau-bench/`, `third_party/tau-bench-judge/` |
 
 All three meet the four criteria. For papers 2 and 3 we cloned the authors'
 repositories, confirmed the licenses, and checked the released data against
-the numbers in the papers (see `agentic-datasets.md`).
+the numbers in the papers (see `agentic-datasets.md`). Paper 3 became the
+implementation parent on 2026-12-04 (`decisions.md`, D14); the verification
+of its code is in `parent-verification.md`.
+
+In short: τ-bench is the implementation, Huang et al. the hypothesis and
+Who&When the gap.
 
 ## Related work (read, not used as parent papers)
 

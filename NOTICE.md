@@ -6,16 +6,23 @@ failed. Everything under `ds340w/` and `docs/` is written by Group 9. The
 third-party material it contains is listed below; all rights in it remain with
 its authors.
 
-## Third-party data under `third_party/`
+## Third-party files under `third_party/`
 
-Both sources are MIT licensed. The license files are kept next to the data,
+All sources are MIT licensed. The license files are kept next to the files,
 and every file is unchanged from the source commit listed in that folder's
 `SOURCE.md` (checked by `SHA256SUMS`).
 
 | Directory | Source | License | Contents |
 |---|---|---|---|
 | `third_party/tau-bench/` | Yao et al., τ-bench, ICLR 2025. github.com/sierra-research/tau-bench at `59a200c` | MIT, (c) 2024 Sierra | Saved agent trajectories (GPT-4o and Claude 3.5 Sonnet, retail and airline) and the two domain policies |
+| `third_party/tau-bench-judge/` | Same repository and commit | MIT, (c) 2024 Sierra | `auto_error_identification.py`, the parent's LLM fault judge |
 | `third_party/who-and-when/` | Zhang et al., Who&When, ICML 2025. github.com/ag2ai/Agents_Failure_Attribution at `f4d2b6d` | MIT, (c) 2025 Ming Yin | 58 hand-crafted and 126 algorithm-generated failure logs |
+
+## Installed, not redistributed
+
+`ds340w/requirements-taubench.txt` installs the tau-bench package (MIT,
+(c) 2024 Sierra) from GitHub at commit `59a200c` into your environment. Its
+code is not copied into this repository apart from the file listed above.
 
 ## Earlier contents
 
