@@ -162,6 +162,26 @@ Commands in video order:
 `python ds340w/run_study2.py --yes` runs steps 3 to 6 in one go. Every model
 call is cached, so a rerun costs nothing.
 
+## Study 3: a small trained detector
+
+Can a small model trained on other tasks spot failed runs better than the
+LLM judges? ([docs/study3-plan.md](docs/study3-plan.md), preregistered
+before training.) Every one of the 1,980 saved runs is scored out of fold
+(5-fold GroupKFold by task, so no run is scored by a model that saw its
+task), from the full transcript, the agent's narration only, or the
+structure only. Model A is TF-IDF + logistic regression, model B
+sentence-transformers/all-MiniLM-L6-v2 embeddings + logistic regression, both
+on CPU. No API call is made. Outputs go to `reports/study3/`.
+
+Commands in video order:
+
+| # | Command | What it shows |
+|---|---|---|
+| 1 | `python -m pytest ds340w/tests/test_study3.py` | the group split, the three feature views, the threshold set on training data only, the leakage check |
+| 2 | `python ds340w/detector.py --models tfidf embed` | the leakage check on all 1,980 runs, then out-of-fold scores for both models and all three views (model B downloads the MiniLM model once) |
+| 3 | `python ds340w/study3.py` | comparison table next to the Study 1 and 2 judges, paired tests (H7, H8), top n-grams, failure types, figure |
+| 4 | `python ds340w/report_experiment.py --study3` | everything above printed for the recording |
+
 ## Repository layout
 
 | Where | What |
