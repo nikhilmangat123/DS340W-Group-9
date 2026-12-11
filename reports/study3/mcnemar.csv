@@ -1,0 +1,5 @@
+a,b,runs,n,approved_a_only,approved_b_only,test,p_value,p_holm
+TF-IDF + LR · full,gpt-4o · check-then-judge,fail,142,14,65,chi-square (corrected),1.850362459280653e-08,1.850362459280653e-08
+TF-IDF + LR · full,gpt-4o · check-then-judge,pass,141,4,48,chi-square (corrected),2.4760732241913895e-09,4.952146448382779e-09
+TF-IDF + LR · full,gpt-4o-mini · narration-blind,fail,142,22,49,chi-square (corrected),0.002031198301894433,0.002031198301894433
+TF-IDF + LR · full,gpt-4o-mini · narration-blind,pass,141,13,42,chi-square (corrected),0.00015967470494025748,0.00031934940988051497

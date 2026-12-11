@@ -1,0 +1,7 @@
+model,view,features_s,total_s
+TF-IDF + LR,full,0.0,43.3
+TF-IDF + LR,narration,0.0,17.0
+TF-IDF + LR,structure,0.0,26.5
+MiniLM + LR,full,157.7,158.5
+MiniLM + LR,narration,31.2,31.9
+MiniLM + LR,structure,131.2,132.0
