@@ -5,6 +5,7 @@ Reads the files analysis.py wrote and prints them; it computes nothing new.
 
     python ds340w/report_experiment.py [--dir results/experiment/full]
     python ds340w/report_experiment.py --study2      # Study 2 tables (results/experiment/study2)
+    python ds340w/report_experiment.py --study3      # Study 3 tables (reports/study3)
 """
 from __future__ import annotations
 
@@ -19,6 +20,9 @@ from ds340w import report  # noqa: E402
 DEFAULT_DIR = report.RESULTS_DIR / "experiment" / "full"
 NEEDED = ("main_table.csv", "deltas.csv", "mcnemar.csv", "regression.csv")
 STUDY2_DIR = report.RESULTS_DIR / "experiment" / "study2"
+STUDY3_DIR = report.REPO_ROOT / "reports" / "study3"
+STUDY3_NEEDED = ("comparison_table.csv", "paired_vs_judges.csv", "mcnemar.csv", "h8_structure_vs_narration.csv",
+                 "within_agent_model.csv", "all_runs_table.csv", "failure_type_table.csv", "timing.csv")
 STUDY2_NEEDED = ("comparison_table.csv", "paired_differences.csv", "mcnemar.csv", "failure_type_table.csv",
                  "failure_type_drops.csv", "manipulation_check.md")
 
@@ -47,9 +51,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Print the saved results of the rewrite experiment.")
     ap.add_argument("--dir", type=Path, default=None)
     ap.add_argument("--study2", action="store_true", help="print the Study 2 results instead")
+    ap.add_argument("--study3", action="store_true", help="print the Study 3 results instead")
     args = ap.parse_args(argv)
     if args.study2:
         return study2(args.dir or STUDY2_DIR)
+    if args.study3:
+        return study3(args.dir or STUDY3_DIR)
     args.dir = args.dir or DEFAULT_DIR
 
     missing = [n for n in NEEDED if not (args.dir / n).is_file()]
@@ -186,6 +193,66 @@ def study2(d: Path) -> int:
         if line.strip():
             print(f"  {line}")
     print()
+    return 0
+
+
+def study3(d: Path) -> int:
+    missing = [n for n in STUDY3_NEEDED if not (d / n).is_file()]
+    if missing:
+        print(f"missing {', '.join(missing)} in {report.rel(d.resolve())}")
+        print("run python ds340w/detector.py --models tfidf embed, then python ds340w/study3.py")
+        return 1
+
+    import pandas as pd
+
+    table, comps, mc, h8, within, allruns, ft, timing = (pd.read_csv(d / n).to_dict("records") for n in STUDY3_NEEDED)
+    report.header("Study 3: trained detectors against the LLM judges",
+                  [f"directory   {report.rel(d.resolve())}", "intervals   95% percentile bootstrap over tasks",
+                   "detectors   out of fold, 5-fold GroupKFold by task; judges from Studies 1 and 2"])
+
+    print("283 evaluation runs (matched pairs; failed/successful approved = share passed)")
+    print()
+    report.table(["detector or judge", "kind", "AUROC", "BA", "failed approved", "successful approved"],
+                 [[r["judge"], r["kind"], est(r, "auroc"), est(r, "ba"), est(r, "far"), est(r, "tar")] for r in table])
+
+    print("Paired differences, detector minus judge (H7: TF-IDF + LR full vs gpt-4o check-then-judge, AUROC)")
+    print()
+    report.table(["a", "b", "role", "delta AUROC", "delta BA", "AUROC CI"],
+                 [[r["a"], r["b"], r["role"], est(r, "d_auroc"), est(r, "d_ba"), r["auroc_ci"]] for r in comps])
+    report.table(["a", "b", "runs", "a only", "b only", "n", "p", "p Holm"],
+                 [[r["a"], r["b"], "failed" if r["runs"] == "fail" else "successful", r["approved_a_only"],
+                   r["approved_b_only"], r["n"], f3(r["p_value"]), f3(r["p_holm"])] for r in mc])
+
+    print("H8 (exploratory): AUROC structure minus narration")
+    print()
+    report.table(["detector", "runs", "delta AUROC", "CI"],
+                 [[r["a"].split(" · ")[0], r["runs"], est(r, "d_auroc"), r["auroc_ci"]] for r in h8])
+
+    print("Detectors on all 1,980 runs (out of fold)")
+    print()
+    report.table(["detector", "AUROC", "BA", "failed approved", "successful approved"],
+                 [[r["judge"], est(r, "auroc"), est(r, "ba"), est(r, "far"), est(r, "tar")] for r in allruns])
+
+    print("AUROC within each agent model (283 evaluation runs)")
+    print()
+    report.table(["detector or judge", "agent model", "AUROC"],
+                 [[r["judge"], r["model"], est(r, "auroc")] for r in within])
+
+    cols = [c for c in ft[0] if c not in ("category", "n")]
+    print("Approval of failed runs by failure type (lower is better)")
+    print()
+    report.table(["category", "n"] + cols, [[r["category"], r["n"], *(f3(r[c]) for c in cols)] for r in ft])
+
+    top = d / "top_ngrams.csv"
+    if top.is_file():
+        t = pd.read_csv(top)
+        s, f = t[t["direction"] == "success"], t[t["direction"] == "failure"]
+        print("Model A, full view: strongest n-grams")
+        print()
+        report.table(["rank", "toward success", "toward failure"],
+                     [[i + 1, s.iloc[i]["ngram"], f.iloc[i]["ngram"]] for i in range(min(len(s), len(f)))])
+    report.table(["model", "view", "features (s)", "total (s)"],
+                 [[r["model"], r["view"], r["features_s"], r["total_s"]] for r in timing])
     return 0
 
 
