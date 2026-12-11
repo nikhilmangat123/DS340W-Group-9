@@ -2,6 +2,72 @@
 
 # Experiment status
 
+## Study 3: a small trained detector against the LLM judges
+
+**State: FINISHED 2026-12-11. Preregistered (ea03271) before training; no API calls. 120 tests pass.
+Committed locally on `experiment`, not pushed.** Plan: docs/study3-plan.md; choices and caveats: D26.
+
+**Commits:** ea03271 preregister; 0388b92 pin libraries; 45d8792 detectors and tests; 8893f97 analysis and
+`--study3` report; 02c9ff5 README; 9712ad0 results; cc8a52c D26; e646c7c D26 correction.
+
+**Runtime** (Apple M4 Pro, CPU): TF-IDF + LR, all three views, 1 min 37 s; MiniLM + LR, all three views
+including the one-time model download, 5 min 23 s; analysis about 2 s.
+
+**Comparison on the 283 evaluation runs** (95% task-bootstrap; "approved" = share passed)
+
+| | AUROC | BA | failed approved | successful approved |
+|---|---|---|---|---|
+| TF-IDF + LR, full (primary) | 0.577 [0.548, 0.611] | 0.576 [0.542, 0.613] | 0.444 | 0.596 |
+| TF-IDF + LR, narration | 0.577 [0.542, 0.616] | 0.576 [0.540, 0.614] | 0.500 | 0.652 |
+| TF-IDF + LR, structure | 0.567 [0.541, 0.601] | 0.551 [0.520, 0.585] | 0.479 | 0.582 |
+| MiniLM + LR, full | 0.569 [0.530, 0.612] | 0.541 [0.500, 0.582] | 0.472 | 0.553 |
+| MiniLM + LR, narration | 0.544 [0.498, 0.589] | 0.495 [0.453, 0.537] | 0.500 | 0.489 |
+| MiniLM + LR, structure | 0.599 [0.557, 0.642] | 0.562 [0.522, 0.605] | 0.451 | 0.574 |
+| gpt-4o check-then-judge (best judge, AUROC) | 0.610 [0.556, 0.664] | 0.552 [0.518, 0.588] | 0.803 | 0.908 |
+| gpt-4o-mini narration-blind (best judge, BA) | 0.608 [0.543, 0.665] | 0.584 [0.533, 0.631] | 0.634 | 0.801 |
+
+All judge rows are in reports/study3/comparison_table.md.
+
+**H7 (a detector trained on other tasks beats the best judge on AUROC): not supported.** TF-IDF full minus
+gpt-4o check-then-judge: -0.033 [-0.088, 0.027]. No detector's interval is above 0 (best: MiniLM structure,
+-0.011 [-0.073, 0.050]). BA: TF-IDF full minus the best-AUROC judge +0.024 [-0.029, 0.076], minus the best-BA
+judge -0.008 [-0.062, 0.050]. McNemar (Holm) is significant on failed and on successful runs in both
+comparisons (against gpt-4o check-then-judge: failed runs approved only by the detector 14 vs only by the
+judge 65; successful runs 4 vs 48), because the detectors approve far fewer runs overall, not because they
+are more accurate.
+
+**On all 1,980 runs the detectors look much better** (TF-IDF full AUROC 0.773 [0.731, 0.814], BA 0.710), but
+that comes from telling hard tasks and agents from easy ones, which the matched pairs remove. Within each agent
+model on the 283 runs, TF-IDF full has 0.604 (Claude 3.5 Sonnet) and 0.547 (gpt-4o).
+
+**H8 (exploratory; narration carries less signal than structure): mixed.** AUROC structure minus narration:
+TF-IDF -0.009 [-0.042, 0.023] on the 283 and -0.001 [-0.029, 0.026] on all runs (no difference); MiniLM +0.055
+[0.002, 0.104] on the 283 (above 0) and +0.035 [-0.007, 0.076] on all runs.
+
+**Top n-grams (TF-IDF full, refit on the 1,697 runs outside the 283), in plain words:** toward success, retail
+product details (cotton, crew neck, brightness, power source, options color), order and item lookups (item_id,
+order_id, get_order_details), travel insurance and tickets, and a few names and places (Taylor, San); toward
+failure, airline seat and fare search output (available_seats basic_economy, scheduled arrival and departure
+times, prices, business class), exchanges, a customer name (Mei Kovacs), New York, and "error non", which comes
+from tool errors such as "Error: non-delivered order cannot be exchanged" (56 runs) or "non-pending order cannot
+be modified" (23). Apart from the tool errors, these describe what kind of task a run is, not whether the agent
+did it right; see D26.
+
+**Failure types** (failed runs approved; lower is better): the detectors approve far fewer "no write" failures
+(TF-IDF 0.28, MiniLM structure 0.36, against gpt-4o 0.92 and gpt-4o-mini 0.64) and fewer "wrong arguments"
+(0.49 and 0.44 against 0.72 and 0.95), but not fewer of every type ("too few writes": TF-IDF 0.50 against gpt-4o
+0.47). They also approve far fewer successful runs, so most of this is strictness, not insight.
+reports/study3/failure_type_table.md.
+
+### Needs your decision or attention
+1. **H7 null.** The result is "no detector beat the best judge", not "detectors are worse": every interval
+   includes 0. The Advani paper's advantage for TF-IDF did not replicate on matched pairs.
+2. **Shortcut features.** User names and products recur across tasks, so GroupKFold by task does not stop
+   the model from learning which customers have hard tasks. Grouping by user as well would be a new,
+   separately planned analysis.
+3. **Model B's C hit the grid edge** (0.1 in every fold). Not changed after seeing results.
+4. **Nothing pushed.** Say when to push `experiment` and fast-forward `main`.
+
 ## Study 2: what limits failure detection
 
 **State: FINISHED 2026-12-04 ~10:45 EST. Preregistered (85d1e60) before any call; judges, failure

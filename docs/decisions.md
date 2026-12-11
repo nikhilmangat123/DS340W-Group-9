@@ -681,8 +681,8 @@ models) and `ds340w/study3.py` (analysis). Choices the plan left open:
   the task, customer and agent model, and AUROC falls to 0.58.
 - **Different operating points.** The detectors approve far fewer runs
   than the judges (TF-IDF full: 44% of failed and 60% of successful runs,
-  against 80% and 91% for gpt-4o check-then-judge), so they look much
-  stricter on every failure type. Their balanced accuracy is about the same.
+  against 80% and 91% for gpt-4o check-then-judge), so they approve fewer
+  failures of most types. Their balanced accuracy is about the same.
 
 **Consequences.** H7 is not supported. Every detector result is reported,
 including model B, which ran in 5.4 minutes.
