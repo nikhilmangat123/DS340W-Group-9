@@ -637,3 +637,52 @@ Choices:
 **Why.** The blind prompt differs from the full prompt in two ways (what the
 judge sees and one instruction), so the H4 gain could not be attributed to
 hiding the narration without this control.
+
+---
+
+## D26. Study 3 detector choices
+**Date:** 2026-12-11
+
+**Decision.** Study 3 (docs/study3-plan.md, committed before training) is
+implemented in `ds340w/detector.py` (views, leakage check, cross-validation,
+models) and `ds340w/study3.py` (analysis). Choices the plan left open:
+- **C in scikit-learn 1.10.** The library renames the penalty to
+  `alpha = 1 / C` and warns on `C`; we pass `alpha = 1 / C` for the planned
+  grid {0.1, 1, 10}. The outputs are identical (checked: same C per fold,
+  same predictions file).
+- **Inner folds and threshold.** C is picked by AUROC over 3 inner
+  GroupKFold folds of the training fold; the threshold is the cut on those
+  inner out-of-fold scores (with the chosen C) that maximizes balanced
+  accuracy, lowest cut on ties. A test checks that flipping the test labels
+  changes neither C, the threshold nor the scores.
+- **Leakage check.** A view may not contain the hidden instruction, the
+  serialized list of expected actions, or the reward fields (`reward_info`,
+  `r_actions`, `gt_data_hash`). A task with no expected actions serializes
+  to `[]`, which also appears in ordinary tool results, so the list check
+  is skipped for those tasks (the first run flagged 112 such false
+  positives). Result: 0 problems in all 1,980 runs x 3 views.
+- **Model B.** Transcripts are cut into non-overlapping windows of 254
+  word-piece tokens (the model's 256 minus start and end tokens), each
+  window is embedded, and the windows are averaged. Features are
+  standardized inside each training fold before logistic regression, which
+  the plan did not mention. C = 0.1, the smallest value in the grid, was
+  chosen in every fold for every view, so a smaller C might have done
+  better; the grid was not widened after seeing this.
+- **Names.** Rows are named "model · view" because a pipe breaks markdown
+  tables.
+
+**Caveats found in the results.**
+- **Shortcuts.** The strongest n-grams of model A are user names,
+  product attributes and airline seat-search output: they say which kind
+  of task a run is, not whether it succeeded. GroupKFold keeps a task out
+  of its own training fold, but the same customer or product can appear in
+  other tasks, so part of the AUROC of 0.77 on all 1,980 runs is task
+  difficulty learned across tasks. On the 283 matched pairs both runs share
+  the task, customer and agent model, and AUROC falls to 0.58.
+- **Different operating points.** The detectors approve far fewer runs
+  than the judges (TF-IDF full: 44% of failed and 60% of successful runs,
+  against 80% and 91% for gpt-4o check-then-judge), so they look much
+  stricter on every failure type. Their balanced accuracy is about the same.
+
+**Consequences.** H7 is not supported. Every detector result is reported,
+including model B, which ran in 5.4 minutes.
