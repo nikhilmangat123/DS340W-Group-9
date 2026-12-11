@@ -36,8 +36,11 @@ comparisons (against gpt-4o check-then-judge: failed runs approved only by the d
 judge 65; successful runs 4 vs 48), because the detectors approve far fewer runs overall, not because they
 are more accurate.
 
-**On all 1,980 runs the detectors look much better** (TF-IDF full AUROC 0.773 [0.731, 0.814], BA 0.710), but
-that comes from telling hard tasks and agents from easy ones, which the matched pairs remove. Within each agent
+**On all 1,980 runs the detectors look much better** (TF-IDF full AUROC 0.773 [0.731, 0.814], BA 0.710 against
+0.577 on the 283). In plain words: when runs are not matched, the detector mostly learns which tasks are hard and
+which are easy (which tasks, customers and agent models tend to fail). The matched pairs hold the task, the
+customer and the agent model fixed, and what is left is a weak signal about whether this particular run went
+wrong, about as weak as the judges' (D27). Within each agent
 model on the 283 runs, TF-IDF full has 0.604 (Claude 3.5 Sonnet) and 0.547 (gpt-4o).
 
 **H8 (exploratory; narration carries less signal than structure): mixed.** AUROC structure minus narration:
@@ -59,14 +62,17 @@ did it right; see D26.
 0.47). They also approve far fewer successful runs, so most of this is strictness, not insight.
 reports/study3/failure_type_table.md.
 
-### Needs your decision or attention
+### Limitations (decided 2026-12-11, D27)
 1. **H7 null.** The result is "no detector beat the best judge", not "detectors are worse": every interval
    includes 0. The Advani paper's advantage for TF-IDF did not replicate on matched pairs.
-2. **Shortcut features.** User names and products recur across tasks, so GroupKFold by task does not stop
-   the model from learning which customers have hard tasks. Grouping by user as well would be a new,
-   separately planned analysis.
-3. **Model B's C hit the grid edge** (0.1 in every fold). Not changed after seeing results.
-4. **Nothing pushed.** Say when to push `experiment` and fast-forward `main`.
+2. **No grouping by customer.** Customer names and products recur across tasks, so GroupKFold by task does
+   not stop a detector from learning which customers have hard tasks. This can inflate the all-runs numbers
+   only: both runs of a matched pair have the same customer, so it cannot make a detector look better on the
+   283-run comparison. Not done; listed as a limitation.
+3. **MiniLM's C at the grid edge.** C = 0.1, the smallest preregistered value, in every fold for every view;
+   a smaller C might have done better. The grid stays as preregistered.
+
+Pushed: `experiment` and `main` at 15c1416 on 2026-12-11; this update is the next commit.
 
 ## Study 2: what limits failure detection
 

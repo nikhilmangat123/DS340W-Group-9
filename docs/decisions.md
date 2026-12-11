@@ -686,3 +686,29 @@ models) and `ds340w/study3.py` (analysis). Choices the plan left open:
 
 **Consequences.** H7 is not supported. Every detector result is reported,
 including model B, which ran in 5.4 minutes.
+
+---
+
+## D27. Study 3: what we leave as limitations
+**Date:** 2026-12-11
+
+**Decision.** No new analysis; three points recorded after the Study 3
+results.
+- **Grouping by customer is not done.** Both runs of a matched pair have the
+  same task and therefore the same customer, so a feature that identifies
+  the customer moves both runs of a pair alike. It cannot make a detector
+  look better on the 283-run comparison (at most it adds noise when runs of
+  different pairs are ranked against each other). It can inflate the
+  all-runs numbers, because the same customers and products recur across
+  tasks and GroupKFold by task does not separate them. Listed as a
+  limitation.
+- **MiniLM's C stays on the preregistered grid.** It chose C = 0.1, the
+  smallest value in {0.1, 1, 10}, in every fold for every view, so a
+  smaller C might have done better. The grid is not widened after seeing the
+  results. Listed as a limitation.
+- **Reading of the two evaluation sets.** TF-IDF + LR on the full
+  transcript has AUROC 0.773 on all 1,980 runs but 0.577 on the 283 matched
+  pairs. On unmatched runs the detector mostly separates hard tasks from
+  easy ones (which tasks, customers and agent models tend to fail); the
+  matched pairs hold the task, customer and agent model fixed, and what is
+  left is a weak signal about whether this particular run went wrong.
