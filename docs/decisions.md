@@ -648,8 +648,8 @@ implemented in `ds340w/detector.py` (views, leakage check, cross-validation,
 models) and `ds340w/study3.py` (analysis). Choices the plan left open:
 - **C in scikit-learn 1.10.** The library renames the penalty to
   `alpha = 1 / C` and warns on `C`; we pass `alpha = 1 / C` for the planned
-  grid {0.1, 1, 10}. The outputs are identical (checked: same C per fold,
-  same predictions file).
+  grid {0.1, 1, 10}. The library documents the two as equivalent; the same
+  C was chosen in every fold before and after the switch.
 - **Inner folds and threshold.** C is picked by AUROC over 3 inner
   GroupKFold folds of the training fold; the threshold is the cut on those
   inner out-of-fold scores (with the chosen C) that maximizes balanced
