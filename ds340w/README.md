@@ -15,7 +15,9 @@ pip install -r ds340w/requirements.txt -r ds340w/requirements-taubench.txt
 python ds340w/verify_setup.py
 ```
 
-`requirements.txt` is what our own code needs (pytest, pyyaml).
+`requirements.txt` is what our own code needs: pytest, pyyaml, the analysis
+libraries (numpy, scipy, pandas, statsmodels, matplotlib) and, for Study 3,
+scikit-learn, sentence-transformers and torch (CPU).
 `requirements-taubench.txt` installs tau-bench at commit `59a200c` and pins
 its dependencies. Nothing here needs a GPU. Only `run_parent_live.py`,
 `run_parent_judge.py` and LLM judges in the pipeline need `OPENAI_API_KEY`;
@@ -47,7 +49,7 @@ assignment can replace one block at a time.
 |---|---|---|
 | source | `saved_runs`, `matched_pairs`, `live_runs`, `experiment_pairs` | built on `agentic.py`; each yields `Item` records with the ground-truth outcome. `experiment_pairs` applies the exclusions in `experiment_data.py` (`subset: pilot` or `all`). |
 | transform | `identity`; `plain`, `paraphrase`, `polished` | `identity` is the parent setting. The rewriters (`pipeline/rewriter.py`) call `claude -p` once per trajectory and level, check structure, facts, length (`pipeline/invariance.py`) and claims, regenerate up to three times, and cache every result. Spans come from `pipeline/spans.py`. |
-| judge | `database_check`, `fault_assignment`, `detection` | `database_check` is the parent's reward (saved, or recomputed by replay). `fault_assignment` is the parent's LLM judge, unchanged. `detection` is our judge (`view: full` or `final_message`): policy and rendered transcript (`pipeline/render.py`) only, strict verdict parsing, one retry, then abstention. |
+| judge | `database_check`, `fault_assignment`, `detection`, `detection_blind`, `detection_check`, `detection_cue` | `database_check` is the parent's reward (saved, or recomputed by replay). `fault_assignment` is the parent's LLM judge, unchanged. `detection` is our judge (`view: full` or `final_message`): policy and rendered transcript (`pipeline/render.py`) only, strict verdict parsing, one retry, then abstention. The Study 2 variants hide the agent's messages (`detection_blind`), list each request before answering (`detection_check`) or add one instruction to the Study 1 prompt (`detection_cue`, exploratory). |
 | metric | `pass_hat_k`, `judge_rates`, `polish_effect` | pass^k; FAR, TAR, balanced accuracy; delta FAR, delta TAR, selectivity (definitions in `../docs/decisions.md`, D15 and D20). The full experiment analysis (bootstrap CIs, McNemar, GEE, figures) is `ds340w/analysis.py`. |
 
 ```bash
@@ -61,6 +63,18 @@ caches each response under `results/cache/llm/` keyed by the exact request,
 so a rerun of the same config costs nothing. To add a block, subclass the
 interface in the matching module and decorate it with
 `@register("judge", "my_judge")`; it can then be named in a config.
+
+## The three studies and the release
+
+| Script | Study | What it does | API key |
+|---|---|---|---|
+| `run_experiment.py` | 1 | data selection, pilot and gate, rewrites, both judges, analysis (`experiment_data.py`, `analysis.py`) | yes, unless cached |
+| `run_study2.py`, `study2.py` | 2 | narration-blind and check-then-judge judges, the cue control, analysis | yes, unless cached |
+| `failure_types.py` | 2 | heuristic failure type of each run from its write actions | no |
+| `manipulation.py` | 2 | manipulation check for Study 1: marker counts and a blind A/B rating (`claude -p`) | rating only |
+| `detector.py`, `study3.py` | 3 | trained detectors (TF-IDF and MiniLM + logistic regression), out of fold by task, and the comparison with the judges | no |
+| `report_experiment.py` | all | prints the saved tables (`--study2`, `--study3`) | no |
+| `export_reports.py`, `export_dataset.py` | all | copy the evidence to `../reports/` and the dataset to `../data/` | no |
 
 ## Tests
 

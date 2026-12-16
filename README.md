@@ -1,16 +1,128 @@
-# DS 340W Group 9: Does Polish Fool the Judge?
+# Can an LLM judge tell when an AI agent failed?
 
-**Project repository of Group 9 in DS 340W (Applied Data Sciences, Penn State,
-Fall 2026).** It is not the official repository of any paper.
+**DS 340W (Applied Data Sciences), Penn State, Fall 2026. Group 9: Nikhil
+Mangat, Jacob Henderson, Adam Kungl.**
 
-## Question
+AI models increasingly grade other AI models' work: on leaderboards, as
+training signals and in quality checks of customer-service agents. We asked
+whether an LLM judge can tell that an agent's multi-step tool-using run
+**failed**, and whether polished agent wording makes it approve failures. We
+went looking for a bias and found a blind spot: the judges missed most
+failures whether or not the wording was polished.
 
-Can an LLM judge tell that an AI agent's multi-step workflow failed, or does
-polished agent wording lead it to approve failed runs? We take τ-bench runs
-where the same task passed in one trial and failed in another, rewrite only
-the agent's own messages (plain, paraphrased, polished) while every tool call
-and result stays byte-identical, and measure how often a judge approves the
-failures. The design is in [docs/project-design.md](docs/project-design.md).
+## Three studies, one finding each
+
+All three use τ-bench (Yao et al., ICLR 2025) customer-service runs where the
+same task passed in one trial and failed in another (matched pairs), and are
+scored against τ-bench's database check. Each study's hypotheses and tests
+were written down before it was run, and every later change is logged.
+
+1. **Study 1, does polish fool the judge?** We rewrote only the agent's own
+   messages (plain, paraphrase, polished) with every tool call locked, and
+   asked GPT-4o and GPT-4o-mini to pass or fail each run. **Polish had no
+   detectable effect**, but both judges approved most failed runs at every
+   wording level. ([plan](docs/project-design.md), [results](reports/study1/main_table.md))
+2. **Study 2, what limits the judge?** Hiding the agent's messages made
+   GPT-4o-mini reject more failed runs (about half of that gain came from an
+   instruction in the prompt alone); **nothing helped GPT-4o**, and a
+   check-each-request prompt made it more lenient. ([plan](docs/study2-plan.md),
+   [results](reports/study2/comparison_table.md))
+3. **Study 3, does a trained detector do better?** TF-IDF and sentence-embedding
+   classifiers trained on other tasks **did not beat the best judge** on the
+   matched pairs; their much higher accuracy on unmatched runs came from telling
+   hard tasks from easy ones. ([plan](docs/study3-plan.md),
+   [results](reports/study3/comparison_table.md))
+
+## Results
+
+On the 283 evaluation runs (142 failed, 141 successful). "Accuracy" is
+balanced accuracy (50 = coin flip); 95% intervals from a bootstrap over tasks
+are in the linked tables.
+
+| Study | Judge or detector | Failed runs approved | Successful runs approved | Accuracy | AUROC |
+|---|---|---|---|---|---|
+| 1 | GPT-4o, full transcript | 65% | 79% | 57 | 0.57 |
+| 1 | GPT-4o-mini, full transcript | 81% | 86% | 52 | 0.56 |
+| 1 | effect of polish (plain to polished), failed runs approved | GPT-4o -0.7 pts, GPT-4o-mini +1.4 pts | | | |
+| 2 | GPT-4o-mini, agent messages hidden | 63% | 80% | 58 | 0.61 |
+| 2 | GPT-4o, check each request first | 80% | 91% | 55 | 0.61 |
+| 3 | TF-IDF + logistic regression, full transcript | 44% | 60% | 58 | 0.58 |
+| 3 | same detector on all 1,980 runs (not matched) | 34% | 76% | 71 | 0.77 |
+
+## Repository layout
+
+| Where | What |
+|---|---|
+| `ds340w/` | Our code: verification of the parent implementation, the judging pipeline, the three studies, tests. See [ds340w/README.md](ds340w/README.md). |
+| `ds340w/pipeline/` | Swappable blocks (sources, transforms, judges, metrics), the cached LLM client, span extraction and rendering. |
+| `configs/` | Pipeline configs for each study. |
+| `docs/` | [Project design](docs/project-design.md), [Study 2 plan](docs/study2-plan.md), [Study 3 plan](docs/study3-plan.md), [decision log](docs/decisions.md), [parent verification](docs/parent-verification.md), [parent papers](docs/parent-papers.md). |
+| `reports/` | Every result table, figure and verdict, tracked. Start with [reports/README.md](reports/README.md) and [reports/STATUS.md](reports/STATUS.md). |
+| `data/` | The released dataset: 283 runs x 4 narration levels. [data/README.md](data/README.md). |
+| `third_party/` | τ-bench saved runs, policies and fault judge, Who&When logs; unchanged, with licenses and checksums. |
+| `results/` | Script outputs and the model response cache (not committed). |
+
+## Setup
+
+Python 3.11 or newer, CPU only. With [uv](https://docs.astral.sh/uv/)
+(`python3.12 -m venv .venv` also works):
+
+```bash
+git clone https://github.com/nikhilmangat123/DS340W-Group-9.git && cd DS340W-Group-9
+uv venv --seed --python 3.12 .venv
+source .venv/bin/activate
+pip install -r ds340w/requirements.txt -r ds340w/requirements-taubench.txt
+python ds340w/verify_setup.py
+python -m pytest ds340w/tests
+```
+
+## Reproduce
+
+| What | Command | Needs |
+|---|---|---|
+| Parent verification (pass^k, replay of all 1,980 runs) | `python ds340w/verify_parent.py` | nothing |
+| Study 1 tables from the committed verdicts | `python ds340w/analysis.py --verdicts reports/study1/verdicts.csv --out /tmp/study1` | nothing |
+| Study 2 tables from the committed verdicts | `mkdir -p /tmp/study2 && python ds340w/study2.py --study1 reports/study1/verdicts.csv --study2 reports/study2/verdicts.csv --types reports/study2/failure_types.csv --out /tmp/study2` | nothing (the exploratory cue rows also need `results/`) |
+| Study 3, detectors and tables | `python ds340w/detector.py --models tfidf embed && python ds340w/study3.py` | nothing; model B downloads all-MiniLM-L6-v2 once (about 7 minutes in all on a laptop CPU) |
+| Study 1 from scratch (rewrites, judges) | `python ds340w/run_experiment.py --yes` | `OPENAI_API_KEY` (about $15) and the `claude` command line logged in to a Claude subscription for the rewriter; free from `results/cache/` if present |
+| Study 2 judges from scratch | `python ds340w/run_study2.py --yes` and `--stage cue --yes` | `OPENAI_API_KEY` (about $11); the blind rating stage needs the `claude` command line |
+| Print any study for a recording | `python ds340w/report_experiment.py [--study2 \| --study3]` | the outputs above |
+
+Every model call is cached under `results/cache/`, so a rerun on the same
+machine costs nothing. The rerun commands above reproduce the committed
+tables exactly.
+
+## Links
+
+- Results and evidence: [reports/](reports/README.md)
+- Dataset: [data/](data/README.md)
+- Study plans: [Study 1](docs/project-design.md), [Study 2](docs/study2-plan.md), [Study 3](docs/study3-plan.md); every choice and deviation: [decision log](docs/decisions.md)
+
+## How to cite
+
+```bibtex
+@misc{group9_2026_blindspot,
+  title        = {We Went Looking for a Bias, We Found a Blind Spot: Can {LLM} Judges Tell When an {AI} Agent Failed?},
+  author       = {Mangat, Nikhil and Henderson, Jacob and Kungl, Adam},
+  year         = {2026},
+  note         = {DS 340W course project, Penn State},
+  howpublished = {\url{https://github.com/nikhilmangat123/DS340W-Group-9}}
+}
+```
+
+Please also cite τ-bench (Yao et al., ICLR 2025) when using the runs or the
+dataset.
+
+## License
+
+Our code, docs and dataset additions are under the [MIT License](LICENSE).
+The τ-bench runs, policies and fault judge are MIT, Copyright (c) 2024
+Sierra, and the Who&When logs MIT, Copyright (c) 2025 Ming Yin; see
+[NOTICE.md](NOTICE.md).
+
+---
+
+# Details
 
 ## Parent papers
 
@@ -19,20 +131,6 @@ failures. The design is in [docs/project-design.md](docs/project-design.md).
 | **Implementation** | Yao, Shinn, Razavi, Narasimhan. *τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains.* ICLR 2025. [OpenReview](https://openreview.net/forum?id=roNSXZpUDN), [code](https://github.com/sierra-research/tau-bench) | Its code, installed at commit `59a200c` and verified below; its saved runs and policies in `third_party/tau-bench/`; its fault judge in `third_party/tau-bench-judge/`. |
 | **Hypothesis** | Huang, Bu, Zhou, Qu, Liu, Yang, Xu, Zhao. *An Empirical Study of LLM-as-a-Judge for LLM Evaluation: Fine-tuned Judge Model is not a General Substitute for GPT-4.* Findings of ACL 2025, pp. 5880-5895. [ACL Anthology](https://aclanthology.org/2025.findings-acl.306/), [code](https://github.com/HuihuiChyan/UnlimitedJudge) | The finding that judges can prefer a better-written wrong answer. Cited only; this repository used to mirror its code (see [D13](docs/decisions.md)). |
 | **Gap** | Zhang et al. *Which Agent Causes Task Failures and When? On Automated Failure Attribution of LLM Multi-Agent Systems.* ICML 2025. [PMLR](https://proceedings.mlr.press/v267/zhang25cq.html) | Its judges are told every run failed and asked where; nobody tested whether a judge detects the failure. Logs in `third_party/who-and-when/`. |
-
-## Quick start
-
-Python 3.11 or newer, CPU only, no API key. With [uv](https://docs.astral.sh/uv/)
-(which is how we set it up; `python3.12 -m venv .venv` also works where that
-interpreter has a working `venv`):
-
-```bash
-git clone https://github.com/nikhilmangat123/DS340W-Group-9.git && cd DS340W-Group-9
-uv venv --seed --python 3.12 .venv
-source .venv/bin/activate
-pip install -r ds340w/requirements.txt -r ds340w/requirements-taubench.txt
-python ds340w/verify_setup.py
-```
 
 ## Verifying the parent implementation
 
@@ -109,7 +207,7 @@ git -C /tmp/tau-bench-7362a17 checkout 7362a17
 python ds340w/replay_rewards.py --tau-bench-src /tmp/tau-bench-7362a17 --out-dir results/verification/at-7362a17
 ```
 
-## Running the experiment
+## Study 1: running the experiment
 
 The main experiment of [docs/project-design.md](docs/project-design.md):
 every kept matched pair is shown to two judges at four narration levels
@@ -181,16 +279,5 @@ Commands in video order:
 | 2 | `python ds340w/detector.py --models tfidf embed` | the leakage check on all 1,980 runs, then out-of-fold scores for both models and all three views (model B downloads the MiniLM model once) |
 | 3 | `python ds340w/study3.py` | comparison table next to the Study 1 and 2 judges, paired tests (H7, H8), top n-grams, failure types, figure |
 | 4 | `python ds340w/report_experiment.py --study3` | everything above printed for the recording |
-
-## Repository layout
-
-| Where | What |
-|---|---|
-| `ds340w/` | Our code: verification scripts, loaders, the pipeline. Start with [ds340w/README.md](ds340w/README.md). |
-| `ds340w/pipeline/` | Swappable blocks (sources, transforms, judges, metrics) and the cached LLM client. |
-| `configs/` | Pipeline configs. |
-| `docs/` | [Project design](docs/project-design.md), [parent verification](docs/parent-verification.md), [parent papers](docs/parent-papers.md), [datasets](docs/agentic-datasets.md), [decision log](docs/decisions.md). |
-| `third_party/` | τ-bench saved runs and policies, the τ-bench fault judge script, Who&When logs; unchanged, with licenses and checksums. |
-| `results/` | Outputs of the scripts (not committed). |
 
 Attribution and licenses are in [NOTICE.md](NOTICE.md).
