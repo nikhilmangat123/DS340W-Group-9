@@ -1,4 +1,8 @@
-"""Name-based registry so a config file can pick each block by name."""
+"""Name-based registry so a config file can pick each block by name.
+
+Shared infrastructure: run_pipeline.py looks up every source, transform, judge and
+metric here.
+"""
 from __future__ import annotations
 
 KINDS = ("source", "transform", "judge", "metric")

@@ -6,6 +6,8 @@ Reads the files analysis.py wrote and prints them; it computes nothing new.
     python ds340w/report_experiment.py [--dir results/experiment/full]
     python ds340w/report_experiment.py --study2      # Study 2 tables (results/experiment/study2)
     python ds340w/report_experiment.py --study3      # Study 3 tables (reports/study3)
+
+Shared infrastructure for all three studies.
 """
 from __future__ import annotations
 

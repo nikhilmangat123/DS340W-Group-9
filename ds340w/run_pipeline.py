@@ -9,6 +9,8 @@ of metrics; each is picked by its registered name (ds340w/pipeline/).
 Writes results/<run_name>/: a copy of the config, verdicts.csv and
 metrics.csv. LLM judges print their cost estimate first and are skipped
 without OPENAI_API_KEY; their answers are cached, so a rerun costs nothing.
+
+Shared infrastructure: the Study 1 and Study 2 judge runs go through it.
 """
 from __future__ import annotations
 

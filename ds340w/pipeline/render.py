@@ -5,6 +5,8 @@ tool call is rendered once from its tool_calls field, so GPT-4o and Claude runs
 look alike. The system message (the policy) is not part of the transcript.
 The narration-blind view of Study 2 is the same rendering with every agent
 line replaced by HIDDEN.
+
+Part of Study 1; Study 2 and the Study 3 detector views (detector.py) reuse it.
 """
 from __future__ import annotations
 

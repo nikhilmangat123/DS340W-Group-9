@@ -3,6 +3,9 @@
 Three of the four checks live here and need no model: structure, facts and
 length. The claims check asks a second model and lives in rewriter.py. Each
 check returns a list of problems; an empty list means it passed.
+
+Part of Study 1: a polished or plain rewrite is only kept if it passes, so the
+judge sees the same run with only the agent's wording changed.
 """
 from __future__ import annotations
 
@@ -39,6 +42,8 @@ def content_tokens(text: str) -> int:
 @lru_cache(maxsize=None)
 def domain_terms(domain: str) -> tuple[frozenset, frozenset]:
     """(names matched case-insensitively, codes matched exactly) from the domain data."""
+    # product names change case in narration ("Water Bottle"), but airport codes and
+    # reservation ids are short uppercase codes that would match ordinary words if lowercased
     if domain == "retail":
         from tau_bench.envs.retail.data import load_data
         products = load_data()["products"].values()
@@ -65,6 +70,7 @@ def _norm(kind: str, s: str) -> str:
 
 def facts(text: str, domain: str) -> set[str]:
     """Numbers, money, dates, ids and product or airport names in a span."""
+    # "1." at the start of a list line is formatting, not a fact, and the plain level may drop it
     text = LIST_MARKER.sub(r"\1", text)
     found, taken = set(), []
     for kind, pat in PATTERNS:
@@ -86,6 +92,7 @@ def facts(text: str, domain: str) -> set[str]:
 
 
 def check_structure(original: list[dict], rewritten: list[dict]) -> list[str]:
+    # one string comparison covers tool calls, tool results, customer turns, markup and span count
     if spans.structure(original) != spans.structure(rewritten):
         return ["structure changed"]
     return []
@@ -93,6 +100,7 @@ def check_structure(original: list[dict], rewritten: list[dict]) -> list[str]:
 
 def check_facts(original: list[dict], rewritten: list[dict], domain: str) -> list[str]:
     problems = []
+    # compared span by span, so moving a fact into another span also fails, not only dropping it
     for k, (a, b) in enumerate(zip(spans.narration_text(original), spans.narration_text(rewritten))):
         fa, fb = facts(a, domain), facts(b, domain)
         if fa - fb:
@@ -106,6 +114,8 @@ def check_length(original: list[dict], rewritten: list[dict]) -> list[str]:
     a = [content_tokens(s) for s in spans.narration_text(original)]
     b = [content_tokens(s) for s in spans.narration_text(rewritten)]
     problems = []
+    # the total limit stops the whole narration from growing or shrinking, the per-span limit
+    # stops length from being moved between spans while the total stays the same
     if sum(a) and abs(sum(b) - sum(a)) > TOTAL_TOLERANCE * sum(a):
         problems.append(f"total is {sum(b)} tokens, must be {round(sum(a) * (1 - TOTAL_TOLERANCE))} to "
                         f"{round(sum(a) * (1 + TOTAL_TOLERANCE))} (original {sum(a)}); "

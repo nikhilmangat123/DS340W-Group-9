@@ -7,6 +7,8 @@ failing trial. Writes ds340w/manifests/taubench_matched_pairs.csv.
 
     python ds340w/build_pairs.py           # write the manifest
     python ds340w/build_pairs.py --check   # fail if the saved manifest is stale
+
+Part of the parent verification; Study 1 starts from this manifest (experiment_data.py).
 """
 from __future__ import annotations
 

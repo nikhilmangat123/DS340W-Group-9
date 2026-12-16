@@ -11,6 +11,7 @@ the reward with the parent's env.calculate_reward().
     python ds340w/replay_rewards.py --tau-bench-src PATH   # replay against another tau-bench checkout
 
 Writes results/verification/replay_summary.csv and replay_mismatches.csv.
+Part of the parent verification: step 2 of verify_parent.py.
 """
 from __future__ import annotations
 
@@ -64,6 +65,7 @@ def replay_run(env, run: dict) -> dict:
     """Replay one saved run on ``env``; returns the replayed reward and the first tool difference."""
     from tau_bench.types import RESPOND_ACTION_NAME
 
+    # env.reset() without its last line: the human user's reset would wait for input()
     env.task_index = run["task_id"]
     env.task = env.tasks[run["task_id"]]
     env.data = env.data_load_func()
@@ -75,6 +77,7 @@ def replay_run(env, run: dict) -> dict:
         if msg.get("role") != "assistant":
             continue
         action = to_action(msg)
+        # the parent takes one action per assistant message, so the reply to it is the next saved message
         saved_next = traj[i + 1] if i + 1 < len(traj) else {}
         if action.name == RESPOND_ACTION_NAME:
             # env.step() would ask the human user for a reply; the saved reply
@@ -85,6 +88,7 @@ def replay_run(env, run: dict) -> dict:
                 out["ended"] = True
                 break
             continue
+        # the tool runs on our copy of the database; its output should match the saved tool message
         res = env.step(action)
         out["tool_calls"] += 1
         saved = str(saved_next.get("content"))
@@ -130,9 +134,11 @@ def _init_worker(src: str | None) -> None:
 
 def _replay_slice(job: tuple) -> list[dict]:
     model, domain, start, stop = job
+    # one env per domain per worker process, built on first use and reused for every later slice
     if domain not in _ENVS:
         _ENVS[domain] = make_env(domain)
     runs = agentic.load_tau_runs(model, domain)[start:stop]
+    # a saved run with an empty traj has nothing to replay and keeps reward 0
     return [replay_run(_ENVS[domain], r) if r["traj"] else EMPTY for r in runs]
 
 

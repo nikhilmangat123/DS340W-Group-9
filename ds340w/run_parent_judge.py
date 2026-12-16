@@ -12,6 +12,8 @@ saved file (the parent's own selection rule), through our cached LLM client.
 
 Needs OPENAI_API_KEY. Without it, prints the estimate and exits without
 calling anything. Reruns are answered from results/cache/llm/ for free.
+
+Part of the parent verification.
 """
 from __future__ import annotations
 

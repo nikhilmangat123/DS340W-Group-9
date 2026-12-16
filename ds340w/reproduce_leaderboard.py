@@ -10,6 +10,8 @@ and, for pass^1 of GPT-4o, the paper's own Table 2 (arXiv 2406.12045v1).
     python ds340w/reproduce_leaderboard.py
 
 Writes results/verification/leaderboard.csv. No API key needed.
+
+Part of the parent verification: step 1 of verify_parent.py.
 """
 from __future__ import annotations
 

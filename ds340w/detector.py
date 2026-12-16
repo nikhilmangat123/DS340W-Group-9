@@ -81,6 +81,8 @@ def leakage(run: dict, texts: dict) -> list[str]:
 
 def outer_folds(groups) -> list[tuple[np.ndarray, np.ndarray]]:
     from sklearn.model_selection import GroupKFold
+    # a group is domain/task_id, so every trial of a task, from both agent models, lands in one fold;
+    # GroupKFold does not shuffle, so the folds are the same on every run
     idx = np.arange(len(groups))
     return list(GroupKFold(n_splits=OUTER).split(idx, groups=groups))
 
@@ -90,6 +92,8 @@ def best_threshold(y, scores) -> float:
     y = np.asarray(y)
     scores = np.asarray(scores, dtype=float)
     best, best_ba = 0.5, -1.0
+    # balanced accuracy only changes at an observed score, so those are the only cuts worth trying;
+    # np.unique is sorted and the test is strict, which keeps the lowest cut on a tie
     for t in np.unique(scores):
         pred = scores >= t
         tpr = pred[y == 1].mean() if (y == 1).any() else 0.0
@@ -118,6 +122,7 @@ def choose(kind: str, X, y, groups, train_idx) -> tuple[float, float]:
     from sklearn.metrics import roc_auc_score
     from sklearn.model_selection import GroupKFold
 
+    # inner folds split the training fold only, so the outer test runs play no part in picking C or the cut
     inner = list(GroupKFold(n_splits=INNER).split(train_idx, groups=groups[train_idx]))
     best = None
     for C in CS:
@@ -125,15 +130,18 @@ def choose(kind: str, X, y, groups, train_idx) -> tuple[float, float]:
         for tr, va in inner:
             pipe = make_pipe(kind, C).fit(X[train_idx[tr]], y[train_idx[tr]])
             oof[va] = pipe.predict_proba(X[train_idx[va]])[:, 1]
+        # AUROC does not depend on a cut, so C can be picked before the threshold is
         auc = roc_auc_score(y[train_idx], oof)
         if best is None or auc > best[1]:
             best = (C, auc, oof)
     C, _, oof = best
+    # the cut comes from out-of-fold scores; scores on the model's own training runs would be too confident
     return C, best_threshold(y[train_idx], oof)
 
 
 def fit_predict(kind: str, X, y, groups, train_idx, test_idx) -> dict:
     C, cut = choose(kind, X, y, groups, train_idx)
+    # refit on the whole training fold with the chosen C and keep the inner cut, which is not tuned again
     pipe = make_pipe(kind, C).fit(X[train_idx], y[train_idx])
     scores = pipe.predict_proba(X[test_idx])[:, 1]
     return {"scores": scores, "C": C, "threshold": cut}

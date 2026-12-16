@@ -6,6 +6,8 @@ Token counts use tiktoken's GPT-4o encoding when it is installed and fall back
 to a characters/4 estimate otherwise (the output says which).
 
     python ds340w/dataset_stats.py
+
+Part of the parent verification: it describes the data before any study uses it.
 """
 from __future__ import annotations
 

@@ -7,6 +7,8 @@ at all four levels, so the manipulation can be read without running anything.
 reports/STATUS.md is edited by hand and is not touched here.
 
     python ds340w/export_reports.py
+
+Shared infrastructure: run after any of the studies to refresh reports/.
 """
 from __future__ import annotations
 

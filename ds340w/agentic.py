@@ -6,6 +6,8 @@ us annotated multi-agent failures. Both live under ``third_party/``.
 
 Everything here is plain standard library, so it runs in the same environment
 as the rest of ``ds340w/`` and does not depend on the current directory.
+
+Part of the parent verification; the three studies load their runs through here too.
 """
 from __future__ import annotations
 

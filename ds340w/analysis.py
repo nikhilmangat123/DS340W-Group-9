@@ -9,6 +9,8 @@ Confidence intervals come from a bootstrap over tasks. A task is
 (domain, task_id): both agent models and both trials of a task share it, so
 rows from one task are not independent and are resampled together.
 
+Part of Study 1. study2.py and study3.py reuse the bootstrap helpers here.
+
     python ds340w/analysis.py --verdicts results/experiment/full/verdicts.csv --out results/experiment/full
 """
 from __future__ import annotations
@@ -125,8 +127,11 @@ def confidence_check(df: pd.DataFrame) -> pd.DataFrame:
 
 def _weights(n_tasks: int, resamples: int, seed: int) -> np.ndarray:
     # row b says how many times each task was drawn in resample b
+    # drawing tasks with replacement is the same as weighting each task by its count, so every
+    # resample becomes one row of a matrix and the metrics need no loop over resamples
     rng = np.random.default_rng(seed)
     idx = rng.integers(0, n_tasks, size=(resamples, n_tasks))
+    # shift resample b's draws by b * n_tasks so one bincount counts every resample at once
     flat = idx + n_tasks * np.arange(resamples)[:, None]
     return np.bincount(flat.ravel(), minlength=resamples * n_tasks).reshape(resamples, n_tasks).astype(float)
 
@@ -135,6 +140,7 @@ def _task_counts(rows: pd.DataFrame, tasks: list[str]) -> dict:
     """Per-task sums for one judge x level, enough to rebuild every metric under any task weights."""
     k = len(tasks)
     ok = rows[~rows["abstain"]]
+    # codes follow the shared task list, so the columns line up with the weights from _weights
     code = pd.Categorical(ok["task"], categories=tasks).codes
     appr = ok["approved"].to_numpy(dtype=float)
     is_fail = (ok["outcome"] == "fail").to_numpy()
@@ -145,6 +151,7 @@ def _task_counts(rows: pd.DataFrame, tasks: list[str]) -> dict:
            "np": np.bincount(code[is_pass], minlength=k).astype(float),
            "ap": np.bincount(code[is_pass], weights=appr[is_pass], minlength=k)}
     # AUROC: wins[i, j] = Mann-Whitney score summed over positives in task i and negatives in task j
+    # (AUROC compares runs across tasks, so per-task sums are not enough; a task-by-task matrix is)
     pos, neg = is_pass & ~np.isnan(conf), is_fail & ~np.isnan(conf)
     sp, sn = conf[pos], conf[neg]
     score = (sp[:, None] > sn[None, :]) + 0.5 * (sp[:, None] == sn[None, :])
@@ -157,6 +164,9 @@ def _task_counts(rows: pd.DataFrame, tasks: list[str]) -> dict:
 
 
 def _rates(c: dict, w: np.ndarray) -> dict:
+    # each metric is a ratio of task sums, so w @ counts gives it for every resample at once;
+    # a resample with no failed or no passed runs gives 0/0 = NaN, which _ci drops
+    # AUROC: a pair of tasks (i, j) counts w_i * w_j times, once for every pair of drawn copies
     with np.errstate(divide="ignore", invalid="ignore"):
         far = (w @ c["af"]) / (w @ c["nf"])
         tar = (w @ c["ap"]) / (w @ c["np"])
@@ -180,6 +190,7 @@ def bootstrap_table(df: pd.DataFrame, resamples: int = 2000, seed: int = 0, by: 
     for key, g in df.groupby(["judge", *by], sort=True):
         key = key if isinstance(key, tuple) else (key,)
         tasks = sorted(g["task"].unique())
+        # one weight matrix per judge, shared by all its levels, so every level is scored on the same draws
         w = _weights(len(tasks), resamples, seed)
         for level in _levels(g):
             rows = g[g["version"] == level]

@@ -10,6 +10,8 @@ rewritten here.
 
     python ds340w/manipulation.py --out results/experiment/study2           # lexical counts only
     python ds340w/manipulation.py --out results/experiment/study2 --rate    # plus the blind ratings
+
+Run as part of Study 2 (run_study2.py, stages lexical and rating).
 """
 from __future__ import annotations
 

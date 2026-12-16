@@ -12,6 +12,8 @@ gpt-4o-mini airline row (0.225).
 
 Needs OPENAI_API_KEY. The cost estimate and call count are printed before
 anything is called; without a key the script stops there.
+
+Part of the parent verification.
 """
 from __future__ import annotations
 

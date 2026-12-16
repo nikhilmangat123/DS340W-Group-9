@@ -5,6 +5,9 @@ Claude 3.5 Sonnet runs embed their tool calls as markup inside the content
 (a function_calls block, sometimes a think block); that markup is structure
 and is kept byte-identical, together with the whitespace around each span.
 Tool calls, tool results and customer messages are never spans.
+
+Part of Study 1: the rewriter changes only spans, and the invariance checks use
+structure() to confirm nothing else moved. Study 2 and 3 reuse the split.
 """
 from __future__ import annotations
 
@@ -30,6 +33,7 @@ def _pieces(content: str) -> list[tuple[str, str]]:
 
 
 def _split_ws(s: str) -> tuple[str, str, str]:
+    # the whitespace around a span sits next to markup, so it stays with the structure, not the span
     core = s.strip()
     if not core:
         return s, "", ""
@@ -44,6 +48,7 @@ def extract_spans(traj: list[dict]) -> list[dict]:
         if m.get("role") != "assistant" or not isinstance(m.get("content"), str):
             continue
         for j, (kind, s) in enumerate(_pieces(m["content"])):
+            # whitespace alone between two markup blocks is layout, not narration
             if kind == "text" and s.strip():
                 spans.append({"message": i, "piece": j, "text": _split_ws(s)[1]})
     return spans
@@ -58,6 +63,7 @@ def apply_spans(traj: list[dict], new_texts: list[str]) -> list[dict]:
     by_message: dict[int, dict[int, str]] = {}
     for sp, new in zip(spans, new_texts):
         by_message.setdefault(sp["message"], {})[sp["piece"]] = new
+    # piece indexes come from the original content, so they still point to the right place here
     for i, repl in by_message.items():
         pieces = _pieces(traj[i]["content"])
         parts = []
@@ -81,6 +87,7 @@ def structure(traj: list[dict]) -> str:
     out = []
     for m in traj:
         if m.get("role") == "assistant" and isinstance(m.get("content"), str):
+            # a placeholder instead of dropping the span, so adding or removing a span changes the result
             kept = [s if kind == "markup" else "<SPAN>" if s.strip() else s
                     for kind, s in _pieces(m["content"])]
             m = {**m, "content": "".join(kept)}

@@ -7,6 +7,8 @@ reports the dollar cost of each response.
 
 The key is read from the environment (OPENAI_API_KEY) by litellm and is never
 printed or written to the cache.
+
+Shared infrastructure: the judges and run_parent_judge.py call models through it.
 """
 from __future__ import annotations
 

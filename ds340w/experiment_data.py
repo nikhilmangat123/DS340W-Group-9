@@ -5,6 +5,8 @@ its runs scores differently when replayed through the current tau-bench code
 (results/verification/replay_mismatches.csv, from replay_rewards.py), or if its
 task is on the list of tasks whose expected actions were later fixed
 (manifests/task_exclusions.csv; see docs/decisions.md).
+
+Part of Study 1.
 """
 from __future__ import annotations
 

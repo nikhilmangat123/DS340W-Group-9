@@ -8,6 +8,8 @@ Every model call is cached (results/cache/), so rerunning after a stop only does
 the work that is missing. OpenAI spend is added up across runs in
 results/experiment/spend.json and the whole experiment stops before $40.
 Progress lines are appended to results/experiment/STATUS.md.
+
+Part of Study 1: the judges are run through run_pipeline.py.
 """
 from __future__ import annotations
 

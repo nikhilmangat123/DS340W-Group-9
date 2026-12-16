@@ -3,6 +3,8 @@
 Identity is the parent setting (the transcript as recorded). The narration
 rewriters for our experiment (plain, paraphrase, polished) subclass
 NarrationRewriter and live in rewriter.py.
+
+Shared infrastructure: the second block of every run_pipeline.py config.
 """
 from __future__ import annotations
 

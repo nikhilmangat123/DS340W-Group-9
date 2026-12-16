@@ -6,6 +6,8 @@ if it passes the structure, facts and length checks (invariance.py) and the
 claims check below; otherwise it is regenerated with the problems fed back, up
 to three more times. Every accepted or failed result is cached on disk by
 trajectory, level and prompt version.
+
+Part of Study 1.
 """
 from __future__ import annotations
 

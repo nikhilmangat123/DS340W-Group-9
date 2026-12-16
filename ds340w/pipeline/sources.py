@@ -2,6 +2,8 @@
 
 Every source yields Item records. ``outcome`` is the ground truth from the
 parent's database check: "pass" if the saved reward is 1, else "fail".
+
+Shared infrastructure: the first block of every run_pipeline.py config.
 """
 from __future__ import annotations
 

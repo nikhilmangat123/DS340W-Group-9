@@ -89,7 +89,9 @@ def paired_differences(df: pd.DataFrame, resamples: int = 2000, seed: int = 0) -
     out = []
     for judge, g in df.groupby("judge", sort=False):
         tasks = sorted(g["task"].unique())
+        # both sides of a difference use the same task draws, which keeps the pairing between variants
         w = analysis._weights(len(tasks), resamples, seed)
+        # weight 1 for every task is the original sample, which gives the point estimate
         ones = np.ones((1, len(tasks)))
         present = set(g["version"])
         for variant, ref, family in CONTRASTS:
@@ -207,6 +209,8 @@ def category_drops(df: pd.DataFrame, resamples: int = 2000, seed: int = 0) -> pd
             if not len(g):
                 continue
             tasks = sorted(g["task"].unique())
+            # same paired bootstrap as paired_differences, on the failed runs of one category;
+            # "far" here is the approval rate of failed runs
             w = analysis._weights(len(tasks), resamples, seed)
             ones = np.ones((1, len(tasks)))
             full = analysis._task_counts(g[g["version"] == BASELINE], tasks)

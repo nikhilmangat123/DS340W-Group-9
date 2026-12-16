@@ -8,6 +8,8 @@ parent's database check (definitions in docs/project-design.md):
   balanced accuracy         (TAR + (1 - FAR)) / 2
   delta FAR, delta TAR      change from the original version to another version
   selectivity               delta FAR - delta TAR
+
+Shared infrastructure, used by the parent verification and run_pipeline.py.
 """
 from __future__ import annotations
 

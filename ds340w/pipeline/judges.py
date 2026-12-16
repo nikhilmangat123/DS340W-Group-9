@@ -5,6 +5,9 @@ detection judge, "abstain"). The parent gives us two judges: its database
 check (the ground truth) and its LLM fault judge, which is told the run failed
 and only explains why. Our detection judge must decide pass or fail from the
 policy and transcript alone (docs/decisions.md, D19).
+
+Part of Study 1; the Study 2 variants (narration-blind, check-then-judge) are
+registered here too.
 """
 from __future__ import annotations
 

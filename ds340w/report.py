@@ -1,4 +1,7 @@
-"""Console output shared by the verification scripts, so the recordings look the same."""
+"""Console output shared by the verification scripts, so the recordings look the same.
+
+Shared infrastructure: the study scripts print with the same helpers.
+"""
 from __future__ import annotations
 
 import csv

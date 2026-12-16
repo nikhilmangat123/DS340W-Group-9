@@ -6,6 +6,8 @@ cannot fall back to API billing, and it runs in an empty folder with no tools
 and no MCP servers so nothing but our prompt reaches the model. The CLI has no
 temperature setting. A usage-limit error is not a failure: we wait for the
 reset time and try again.
+
+Shared infrastructure: the blind ratings in manipulation.py (Study 2) use it too.
 """
 from __future__ import annotations
 

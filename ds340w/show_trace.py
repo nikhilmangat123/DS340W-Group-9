@@ -7,6 +7,8 @@ customer only wanted cancelled if the refund could go to a gift card.
 
     python ds340w/show_trace.py
     python ds340w/show_trace.py --model claude-3.5-sonnet --domain airline --task 12 --trial 0
+
+Part of the parent verification.
 """
 from __future__ import annotations
 

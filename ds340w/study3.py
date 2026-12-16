@@ -59,9 +59,11 @@ def sort_table(t: pd.DataFrame, col: str = "judge") -> pd.DataFrame:
 def paired(df: pd.DataFrame, a: str, b: str, resamples: int = RESAMPLES, seed: int = SEED) -> dict:
     """a minus b for AUROC, BA, FAR and TAR on the runs both scored, same task resamples for both."""
     ga, gb = df[df["judge"] == a], df[df["judge"] == b]
+    # judges scored only the 283 evaluation runs and detectors all 1,980, so compare on the runs both scored
     common = set(ga["item_id"]) & set(gb["item_id"])
     ga, gb = ga[ga["item_id"].isin(common)], gb[gb["item_id"].isin(common)]
     tasks = sorted(ga["task"].unique())
+    # one set of task draws for both sides, so each resampled difference compares a and b on the same runs
     w = analysis._weights(len(tasks), resamples, seed)
     ones = np.ones((1, len(tasks)))
     ca, cb = analysis._task_counts(ga, tasks), analysis._task_counts(gb, tasks)

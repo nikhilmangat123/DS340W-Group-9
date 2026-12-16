@@ -17,6 +17,8 @@ call) and "category_exact_args" (arguments compared exactly) are kept as
 checks on those choices (docs/decisions.md, D24).
 
     python ds340w/failure_types.py --out results/experiment/study2/failure_types.csv
+
+Part of Study 2 (run_study2.py --stage failure_types); Study 3 reuses the categories.
 """
 from __future__ import annotations
 

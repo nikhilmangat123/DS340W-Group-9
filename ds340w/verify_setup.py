@@ -7,6 +7,8 @@ Run from anywhere:
 
 Exit status 0 means every check passed. Nothing here needs a GPU, model
 weights, an API key or network access.
+
+Run it first, before the parent verification or any study.
 """
 from __future__ import annotations
 
