@@ -6,6 +6,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_study3.py
 """
+
 from __future__ import annotations
 
 import copy
@@ -49,7 +50,7 @@ class SplitTest(unittest.TestCase):
         for train, test in folds:
             self.assertFalse(set(groups[train]) & set(groups[test]))
             seen[test] += 1
-        self.assertTrue((seen == 1).all())   # every run is scored exactly once
+        self.assertTrue((seen == 1).all())  # every run is scored exactly once
 
     def test_inner_split_stays_in_training_fold(self):
         texts, y, groups = toy_data()
@@ -64,8 +65,10 @@ class SplitTest(unittest.TestCase):
             def fit_and_record(X, yy):
                 seen.append(set(X))
                 return fit(X, yy)
+
             pipe.fit = fit_and_record
             return pipe
+
         with mock.patch.object(detector, "make_pipe", spy):
             detector.fit_predict("tfidf", texts, y, groups, train, test)
         test_texts = set(texts[test])
@@ -87,7 +90,7 @@ class ViewTest(unittest.TestCase):
         self.assertIn(TOOL_SECRET, structure)
         self.assertIn("cancel_pending_order", structure)
         self.assertIn(SECRET, full)
-        self.assertNotIn("policy", full)    # the system message is never rendered
+        self.assertNotIn("policy", full)  # the system message is never rendered
 
     def test_saved_runs(self):
         for r in agentic.load_tau_runs("gpt-4o", "retail")[:40]:
@@ -127,6 +130,7 @@ class ThresholdTest(unittest.TestCase):
         def spy(yy, scores):
             calls.append(len(yy))
             return real(yy, scores)
+
         with mock.patch.object(detector, "best_threshold", spy):
             detector.fit_predict("tfidf", texts, y, groups, train, test)
         self.assertEqual(calls, [len(train)])
@@ -147,6 +151,7 @@ class LeakageTest(unittest.TestCase):
         texts["full"] += "\n" + r["info"]["task"]["instruction"]
         texts["structure"] += "\nreward_info"
         import json
+
         texts["narration"] += json.dumps(r["info"]["task"]["actions"])
         found = detector.leakage(r, texts)
         self.assertEqual(len(found), 3)

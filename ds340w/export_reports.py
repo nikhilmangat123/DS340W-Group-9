@@ -10,6 +10,7 @@ reports/STATUS.md is edited by hand and is not touched here.
 
 Shared infrastructure: run after any of the studies to refresh reports/.
 """
+
 from __future__ import annotations
 
 import json
@@ -25,22 +26,48 @@ RESULTS = report.RESULTS_DIR
 REPORTS = agentic.REPO_ROOT / "reports"
 EXP = RESULTS / "experiment"
 LEVELS = ("original", "paraphrase", "plain", "polished")
-SAMPLE_PAIRS = 5   # 5 pilot pairs = 10 trajectories, one pass and one fail each, all 4 model x domain cells
+SAMPLE_PAIRS = 5  # 5 pilot pairs = 10 trajectories, one pass and one fail each, all 4 model x domain cells
 
 # reports/<to> <- results/<from>
 FILES = {
     "verification/leaderboard.csv": "verification/leaderboard.csv",
     "verification/replay_summary.csv": "verification/replay_summary.csv",
     "verification/replay_mismatches.csv": "verification/replay_mismatches.csv",
-    **{f"study1/{n}": f"experiment/full/{n}" for n in (
-        "main_table.md", "main_table.csv", "deltas.md", "mcnemar.csv", "regression.txt",
-        "breakdown_domain.csv", "breakdown_model.csv", "confidence_check.md", "rewrite_pass_rates.txt",
-        "fault_judge_on_successes.csv", "fig_detection_gpt4o.png", "fig_detection_gpt4o_mini.png",
-        "fig_answer_only_gpt4o_mini.png", "verdicts.csv")},
-    **{f"study2/{n}": f"experiment/study2/{n}" for n in (
-        "comparison_table.md", "comparison_table.csv", "paired_differences.md", "mcnemar.csv",
-        "failure_type_table.md", "manipulation_check.md", "required_outputs_split.md", "fig_study2_ba.png",
-        "verdicts.csv", "failure_types.csv", "blind_ratings.csv")},
+    **{
+        f"study1/{n}": f"experiment/full/{n}"
+        for n in (
+            "main_table.md",
+            "main_table.csv",
+            "deltas.md",
+            "mcnemar.csv",
+            "regression.txt",
+            "breakdown_domain.csv",
+            "breakdown_model.csv",
+            "confidence_check.md",
+            "rewrite_pass_rates.txt",
+            "fault_judge_on_successes.csv",
+            "fig_detection_gpt4o.png",
+            "fig_detection_gpt4o_mini.png",
+            "fig_answer_only_gpt4o_mini.png",
+            "verdicts.csv",
+        )
+    },
+    **{
+        f"study2/{n}": f"experiment/study2/{n}"
+        for n in (
+            "comparison_table.md",
+            "comparison_table.csv",
+            "paired_differences.md",
+            "mcnemar.csv",
+            "failure_type_table.md",
+            "manipulation_check.md",
+            "required_outputs_split.md",
+            "fig_study2_ba.png",
+            "verdicts.csv",
+            "failure_types.csv",
+            "blind_ratings.csv",
+        )
+    },
     "study2/cue_verdicts.csv": "experiment/study2/cue/verdicts.csv",
     "pilot/rewrite_review.md": "experiment/pilot/rewrite_review.md",
 }
@@ -57,9 +84,13 @@ def rewrite_sample(n_pairs: int = SAMPLE_PAIRS) -> tuple[str, list[dict]]:
     pairs += [p for p in pilot if p not in pairs][: max(0, n_pairs - len(pairs))]
     pairs = pairs[:n_pairs]
     ids = [f"{p.model}/{p.domain}/{p.task_id}/{t}" for p in pairs for t in (p.pass_trial, p.fail_trial)]
-    lines = ["# Rewrite sample: 10 pilot trajectories at all four levels", "",
-             "The agent's own messages (narration spans) only; customer messages, tool calls and tool results "
-             "are identical at every level and are not shown. Accepted rewrites from prompt rewrite_v2.", ""]
+    lines = [
+        "# Rewrite sample: 10 pilot trajectories at all four levels",
+        "",
+        "The agent's own messages (narration spans) only; customer messages, tool calls and tool results "
+        "are identical at every level and are not shown. Accepted rewrites from prompt rewrite_v2.",
+        "",
+    ]
     records = []
     for item_id in ids:
         model, domain, task, trial = item_id.split("/")

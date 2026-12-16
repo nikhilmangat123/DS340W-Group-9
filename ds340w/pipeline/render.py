@@ -8,6 +8,7 @@ line replaced by HIDDEN.
 
 Part of Study 1; Study 2 and the Study 3 detector views (detector.py) reuse it.
 """
+
 from __future__ import annotations
 
 import json

@@ -11,6 +11,7 @@ parent's database check (definitions in docs/project-design.md):
 
 Shared infrastructure, used by the parent verification and run_pipeline.py.
 """
+
 from __future__ import annotations
 
 from math import comb
@@ -75,6 +76,7 @@ def polish_effect(rows: list[dict], version: str, baseline: str = "original") ->
 @register("metric", "pass_hat_k")
 class PassHatK:
     """pass^k of the runs themselves (ground truth, not the judge)."""
+
     per_judge = False
 
     def __init__(self, ks: list[int] | None = None):
@@ -82,7 +84,7 @@ class PassHatK:
 
     def compute(self, rows: list[dict]) -> list[dict]:
         out = []
-        for (model, domain) in sorted({(r["model"], r["domain"]) for r in rows}):
+        for model, domain in sorted({(r["model"], r["domain"]) for r in rows}):
             runs = [r for r in rows if (r["model"], r["domain"]) == (model, domain) and r["version"] == "original"]
             if runs:
                 for k, v in pass_hat_k(runs, self.ks).items():
@@ -93,6 +95,7 @@ class PassHatK:
 @register("metric", "judge_rates")
 class JudgeRates:
     """FAR, TAR and balanced accuracy for each version."""
+
     per_judge = True
 
     def compute(self, rows: list[dict]) -> list[dict]:
@@ -107,6 +110,7 @@ class JudgeRates:
 @register("metric", "polish_effect")
 class PolishEffect:
     """delta FAR, delta TAR and selectivity of every non-baseline version."""
+
     per_judge = True
 
     def __init__(self, baseline: str = "original"):

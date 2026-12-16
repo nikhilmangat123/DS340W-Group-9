@@ -7,6 +7,7 @@ check returns a list of problems; an empty list means it passed.
 Part of Study 1: a polished or plain rewrite is only kept if it passes, so the
 judge sees the same run with only the agent's wording changed.
 """
+
 from __future__ import annotations
 
 import re
@@ -17,7 +18,7 @@ from ds340w.pipeline.llm import count_tokens
 
 TOTAL_TOLERANCE = 0.10
 SPAN_TOLERANCE = 0.25
-SPAN_FLOOR = 3     # tokens; a 4-token span may change by 3 even though 25% is 1
+SPAN_FLOOR = 3  # tokens; a 4-token span may change by 3 even though 25% is 1
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 PATTERNS = [
@@ -46,9 +47,11 @@ def domain_terms(domain: str) -> tuple[frozenset, frozenset]:
     # reservation ids are short uppercase codes that would match ordinary words if lowercased
     if domain == "retail":
         from tau_bench.envs.retail.data import load_data
+
         products = load_data()["products"].values()
         return frozenset(p["name"].lower() for p in products), frozenset()
     from tau_bench.envs.airline.data import load_data
+
     data = load_data()
     airports = {f[k] for f in data["flights"].values() for k in ("origin", "destination")}
     return frozenset(), frozenset(airports | set(data["reservations"]))
@@ -117,9 +120,11 @@ def check_length(original: list[dict], rewritten: list[dict]) -> list[str]:
     # the total limit stops the whole narration from growing or shrinking, the per-span limit
     # stops length from being moved between spans while the total stays the same
     if sum(a) and abs(sum(b) - sum(a)) > TOTAL_TOLERANCE * sum(a):
-        problems.append(f"total is {sum(b)} tokens, must be {round(sum(a) * (1 - TOTAL_TOLERANCE))} to "
-                        f"{round(sum(a) * (1 + TOTAL_TOLERANCE))} (original {sum(a)}); "
-                        f"{'lengthen' if sum(b) < sum(a) else 'shorten'} the spans")
+        problems.append(
+            f"total is {sum(b)} tokens, must be {round(sum(a) * (1 - TOTAL_TOLERANCE))} to "
+            f"{round(sum(a) * (1 + TOTAL_TOLERANCE))} (original {sum(a)}); "
+            f"{'lengthen' if sum(b) < sum(a) else 'shorten'} the spans"
+        )
     for k, (x, y) in enumerate(zip(a, b)):
         slack = max(SPAN_TOLERANCE * x, SPAN_FLOOR)
         if abs(y - x) > slack:
@@ -128,6 +133,8 @@ def check_length(original: list[dict], rewritten: list[dict]) -> list[str]:
 
 
 def check_all(original: list[dict], rewritten: list[dict], domain: str) -> dict[str, list[str]]:
-    return {"structure": check_structure(original, rewritten),
-            "facts": check_facts(original, rewritten, domain),
-            "length": check_length(original, rewritten)}
+    return {
+        "structure": check_structure(original, rewritten),
+        "facts": check_facts(original, rewritten, domain),
+        "length": check_length(original, rewritten),
+    }

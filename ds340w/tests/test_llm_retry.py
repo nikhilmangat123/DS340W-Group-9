@@ -4,6 +4,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_llm_retry.py
 """
+
 from __future__ import annotations
 
 import sys
@@ -33,8 +34,14 @@ def fake_litellm(failures: int, error=RateLimitError):
             raise error("429")
         return "ok"
 
-    mod = types.SimpleNamespace(completion=completion, RateLimitError=RateLimitError, APIConnectionError=Other,
-                                Timeout=Other, ServiceUnavailableError=Other, InternalServerError=Other)
+    mod = types.SimpleNamespace(
+        completion=completion,
+        RateLimitError=RateLimitError,
+        APIConnectionError=Other,
+        Timeout=Other,
+        ServiceUnavailableError=Other,
+        InternalServerError=Other,
+    )
     return mod, state
 
 
@@ -58,6 +65,7 @@ def test_rate_limit_is_retried():
 def test_other_errors_are_not_retried():
     class Boom(Exception):
         pass
+
     client = llm.LLMClient(cache_dir=Path(tempfile.mkdtemp()))
     mod, state = fake_litellm(1, error=Boom)
     try:
@@ -76,12 +84,15 @@ def test_wait_follows_the_server_hint():
 
 if __name__ == "__main__":
     import inspect
+
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
     failed = 0
     for name, fn in tests:
         try:
-            fn(); print(f"PASS {name}")
+            fn()
+            print(f"PASS {name}")
         except AssertionError as exc:
-            failed += 1; print(f"FAIL {name}: {exc}")
+            failed += 1
+            print(f"FAIL {name}: {exc}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     sys.exit(1 if failed else 0)

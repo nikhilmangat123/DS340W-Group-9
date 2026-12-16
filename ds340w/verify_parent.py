@@ -10,6 +10,7 @@ Runs the two checks in order and prints one summary:
 No API key and no network. Outputs go to results/verification/.
 Differences are explained in docs/parent-verification.md.
 """
+
 from __future__ import annotations
 
 import os
@@ -31,12 +32,15 @@ def main() -> int:
     from ds340w import replay_rewards, reproduce_leaderboard
 
     t0 = time.time()
-    report.header("DS 340W Group 9 - verifying the parent implementation (τ-bench, ICLR 2025)", [
-        f"python     {platform.python_version()}",
-        f"tau_bench  {report.rel(Path(tau_bench.__file__).parent)}  (commit 59a200c)",
-        f"data       {report.rel(agentic.TAU_DIR / 'historical_trajectories')}  (checksums verified: "
-        f"{'yes' if not agentic.checksum_failures(agentic.TAU_DIR) else 'NO'})",
-    ])
+    report.header(
+        "DS 340W Group 9 - verifying the parent implementation (τ-bench, ICLR 2025)",
+        [
+            f"python     {platform.python_version()}",
+            f"tau_bench  {report.rel(Path(tau_bench.__file__).parent)}  (commit 59a200c)",
+            f"data       {report.rel(agentic.TAU_DIR / 'historical_trajectories')}  (checksums verified: "
+            f"{'yes' if not agentic.checksum_failures(agentic.TAU_DIR) else 'NO'})",
+        ],
+    )
 
     report.header("Step 1 of 2: recompute the pass^k leaderboard")
     ok1, lines1 = reproduce_leaderboard.run()
@@ -46,9 +50,11 @@ def main() -> int:
 
     report.header("Summary")
     same_fn = "equals" in lines1[1]
-    checks = [report.status(ok1, "pass^k leaderboard reproduced", lines1[0]),
-              report.status(same_fn, "our pass^k matches the parent's display_metrics"),
-              report.status(ok2, "saved rewards reproduced by replay", lines2[0].split(" saved")[0])]
+    checks = [
+        report.status(ok1, "pass^k leaderboard reproduced", lines1[0]),
+        report.status(same_fn, "our pass^k matches the parent's display_metrics"),
+        report.status(ok2, "saved rewards reproduced by replay", lines2[0].split(" saved")[0]),
+    ]
     for s in lines2[1:3]:
         print(f"  {'':6s} {s}")
     print()
@@ -60,8 +66,12 @@ def main() -> int:
     print(f"  Finished in {time.time() - t0:.0f}s.")
     print()
     failed = checks.count(False)
-    print("RESULT:", "ALL CHECKS PASSED" if not failed else
-          f"{failed} OF {len(checks)} CHECKS DID NOT MATCH EXACTLY (see docs/parent-verification.md)")
+    print(
+        "RESULT:",
+        "ALL CHECKS PASSED"
+        if not failed
+        else f"{failed} OF {len(checks)} CHECKS DID NOT MATCH EXACTLY (see docs/parent-verification.md)",
+    )
     return 0 if not failed else 1
 
 

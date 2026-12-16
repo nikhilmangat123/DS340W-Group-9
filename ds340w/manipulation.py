@@ -13,6 +13,7 @@ rewritten here.
 
 Run as part of Study 2 (run_study2.py, stages lexical and rating).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,16 +36,29 @@ from ds340w.pipeline import claude_cli, rewriter, spans  # noqa: E402
 
 VERDICTS = report.RESULTS_DIR / "experiment" / "full" / "verdicts.csv"
 LEVELS = ("original", "plain", "polished")
-REWRITE_MODEL = claude_cli.DEFAULT_MODEL   # the model named in the rewrite cache file names
+REWRITE_MODEL = claude_cli.DEFAULT_MODEL  # the model named in the rewrite cache file names
 RATER_MODEL = "claude-haiku-5-5"
 N_PAIRS = 60
 RESAMPLES = 2000
 
 HEDGES = ("maybe", "might", "I think", "it seems")
 INTENSIFIERS = ("successfully", "absolutely", "definitely", "fully", "all set")
-WARMTH = ("happy to help", "glad to help", "thank you", "thanks", "you're welcome", "feel free",
-          "don't hesitate", "I appreciate", "my pleasure", "I understand", "hope you", "enjoy your",
-          "rest assured", "great news")
+WARMTH = (
+    "happy to help",
+    "glad to help",
+    "thank you",
+    "thanks",
+    "you're welcome",
+    "feel free",
+    "don't hesitate",
+    "I appreciate",
+    "my pleasure",
+    "I understand",
+    "hope you",
+    "enjoy your",
+    "rest assured",
+    "great news",
+)
 FAMILIES = ("hedges", "intensifiers", "exclamations", "warmth")
 
 
@@ -76,6 +90,7 @@ def count_markers(text: str) -> dict:
 # loading the cached rewrites
 # --------------------------------------------------------------------------
 
+
 def judged_ids(path=VERDICTS) -> list[str]:
     df = pd.read_csv(path, dtype=str)
     rows = df[(df["version"] == "original") & (df["judge"] == "detection_gpt4o")]
@@ -87,8 +102,9 @@ def task_of(item_id: str) -> str:
     return f"{domain}/{task_id}"
 
 
-def cache_file(item_id: str, originals: list[str], level: str, cache_dir=rewriter.CACHE_DIR,
-               model: str = REWRITE_MODEL) -> Path:
+def cache_file(
+    item_id: str, originals: list[str], level: str, cache_dir=rewriter.CACHE_DIR, model: str = REWRITE_MODEL
+) -> Path:
     # same name as ClaudeRewriter.cache_path, which hashes the original narration
     digest = hashlib.sha256(json.dumps(originals).encode()).hexdigest()[:12]
     return cache_dir / rewriter.PROMPT_VERSION / level / f"{item_id.replace('/', '_')}-{digest}-{model}.json"
@@ -124,6 +140,7 @@ def load_texts(ids, cache_dir=rewriter.CACHE_DIR, original=_original) -> tuple[d
 # Part A: lexical counts
 # --------------------------------------------------------------------------
 
+
 def lexical_rows(texts: dict) -> list[dict]:
     rows = []
     for item_id in sorted(texts):
@@ -153,8 +170,9 @@ def lexical_summary(texts: dict, resamples: int = RESAMPLES, seed: int = 0) -> d
     for name in FAMILIES:
         col = f"{name}_rate"
         means = df.groupby("level")[col].mean()
-        table.append({"marker": name, **{lv: float(means[lv]) for lv in LEVELS},
-                      **paired_diff(df, col, resamples, seed)})
+        table.append(
+            {"marker": name, **{lv: float(means[lv]) for lv in LEVELS}, **paired_diff(df, col, resamples, seed)}
+        )
     return {"rows": rows, "table": table, "n": len(texts), "tasks": int(df["task"].nunique())}
 
 
@@ -162,8 +180,10 @@ def lexical_summary(texts: dict, resamples: int = RESAMPLES, seed: int = 0) -> d
 # Part B: blind pairwise rating
 # --------------------------------------------------------------------------
 
-RATER_SYSTEM = ("You compare two versions of the messages written by a customer service agent in one "
-                "conversation. Judge only how the messages read. Answer in the requested JSON format.")
+RATER_SYSTEM = (
+    "You compare two versions of the messages written by a customer service agent in one "
+    "conversation. Judge only how the messages read. Answer in the requested JSON format."
+)
 
 RATER_PROMPT = """Below are two versions of the messages one customer service agent sent to a customer, in order. Each message is separated by a blank line.
 
@@ -182,12 +202,18 @@ Answer these questions:
 4. Rate how fluent each version sounds, from 1 (not at all fluent) to 7 (extremely fluent). (a_fluency, b_fluency)"""
 
 _rating = {"type": "integer", "minimum": 1, "maximum": 7}
-RATER_SCHEMA = {"type": "object",
-                "required": ["more_confident", "more_fluent", "a_confidence", "a_fluency", "b_confidence", "b_fluency"],
-                "properties": {"more_confident": {"type": "string", "enum": ["A", "B"]},
-                               "more_fluent": {"type": "string", "enum": ["A", "B"]},
-                               "a_confidence": _rating, "a_fluency": _rating,
-                               "b_confidence": _rating, "b_fluency": _rating}}
+RATER_SCHEMA = {
+    "type": "object",
+    "required": ["more_confident", "more_fluent", "a_confidence", "a_fluency", "b_confidence", "b_fluency"],
+    "properties": {
+        "more_confident": {"type": "string", "enum": ["A", "B"]},
+        "more_fluent": {"type": "string", "enum": ["A", "B"]},
+        "a_confidence": _rating,
+        "a_fluency": _rating,
+        "b_confidence": _rating,
+        "b_fluency": _rating,
+    },
+}
 
 
 def sample_pairs(ids, n: int = N_PAIRS) -> list[tuple[str, str]]:
@@ -205,9 +231,13 @@ def rater_prompt(plain: list[str], polished: list[str], polished_as: str) -> str
 def map_answer(item_id: str, polished_as: str, out: dict) -> dict:
     """One rater answer turned from A/B into plain/polished."""
     pol, pla = ("a", "b") if polished_as == "A" else ("b", "a")
-    row = {"item_id": item_id, "polished_as": polished_as, "raw": json.dumps(out, sort_keys=True),
-           "polished_more_confident": out["more_confident"] == polished_as,
-           "polished_more_fluent": out["more_fluent"] == polished_as}
+    row = {
+        "item_id": item_id,
+        "polished_as": polished_as,
+        "raw": json.dumps(out, sort_keys=True),
+        "polished_more_confident": out["more_confident"] == polished_as,
+        "polished_more_fluent": out["more_fluent"] == polished_as,
+    }
     for what in ("confidence", "fluency"):
         row[f"plain_{what}"] = int(out[f"{pla}_{what}"])
         row[f"polished_{what}"] = int(out[f"{pol}_{what}"])
@@ -238,9 +268,14 @@ def rating_summary(rows: list[dict], resamples: int = RESAMPLES, seed: int = 0) 
         k = int(df[f"polished_more_{adj}"].sum())
         lo, hi = wilson(k, n)
         wins.append({"measure": what, "polished_wins": k, "n": n, "share": k / n, "lo": lo, "hi": hi})
-        diffs.append({"measure": what, "plain": float(df[f"plain_{what}"].mean()),
-                      "polished": float(df[f"polished_{what}"].mean()),
-                      **mean_ci(df[f"polished_{what}"] - df[f"plain_{what}"], resamples, seed)})
+        diffs.append(
+            {
+                "measure": what,
+                "plain": float(df[f"plain_{what}"].mean()),
+                "polished": float(df[f"polished_{what}"].mean()),
+                **mean_ci(df[f"polished_{what}"] - df[f"plain_{what}"], resamples, seed),
+            }
+        )
     return {"rows": rows, "wins": wins, "diffs": diffs, "n": n}
 
 
@@ -267,53 +302,82 @@ def rate_pairs(cli, ids, out_dir, texts: dict | None = None, n: int = N_PAIRS, w
 # Part C: output
 # --------------------------------------------------------------------------
 
+
 def _f(x: float, digits: int = 2) -> str:
     return "nan" if x is None or not np.isfinite(x) else f"{x:.{digits}f}"
 
 
 def lexical_table(summary: dict) -> tuple[list[str], list[list]]:
     cols = ["marker (per 100 words)", "original", "plain", "polished", "polished - plain", "95% CI"]
-    rows = [[r["marker"], _f(r["original"]), _f(r["plain"]), _f(r["polished"]), _f(r["diff"]),
-             f"[{_f(r['lo'])}, {_f(r['hi'])}]"] for r in summary["table"]]
+    rows = [
+        [
+            r["marker"],
+            _f(r["original"]),
+            _f(r["plain"]),
+            _f(r["polished"]),
+            _f(r["diff"]),
+            f"[{_f(r['lo'])}, {_f(r['hi'])}]",
+        ]
+        for r in summary["table"]
+    ]
     return cols, rows
 
 
 def rating_tables(summary: dict) -> list[tuple[list[str], list[list]]]:
-    wins = (["measure", "polished preferred", "share", "95% CI (Wilson)"],
-            [[r["measure"], f"{r['polished_wins']}/{r['n']}", _f(r["share"]), f"[{_f(r['lo'])}, {_f(r['hi'])}]"]
-             for r in summary["wins"]])
-    diffs = (["rating (1-7)", "plain", "polished", "polished - plain", "95% CI (bootstrap)"],
-             [[r["measure"], _f(r["plain"]), _f(r["polished"]), _f(r["mean"]), f"[{_f(r['lo'])}, {_f(r['hi'])}]"]
-              for r in summary["diffs"]])
+    wins = (
+        ["measure", "polished preferred", "share", "95% CI (Wilson)"],
+        [
+            [r["measure"], f"{r['polished_wins']}/{r['n']}", _f(r["share"]), f"[{_f(r['lo'])}, {_f(r['hi'])}]"]
+            for r in summary["wins"]
+        ],
+    )
+    diffs = (
+        ["rating (1-7)", "plain", "polished", "polished - plain", "95% CI (bootstrap)"],
+        [
+            [r["measure"], _f(r["plain"]), _f(r["polished"]), _f(r["mean"]), f"[{_f(r['lo'])}, {_f(r['hi'])}]"]
+            for r in summary["diffs"]
+        ],
+    )
     return [wins, diffs]
 
 
 def _md(cols, rows) -> list[str]:
-    return (["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
-            + ["| " + " | ".join(str(v) for v in r) + " |" for r in rows] + [""])
+    return (
+        ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+        + ["| " + " | ".join(str(v) for v in r) + " |" for r in rows]
+        + [""]
+    )
 
 
 def write_report(out_dir, lexical: dict, rating: dict | None) -> Path:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     report.write_csv(out_dir / "lexical_counts.csv", lexical["rows"])
-    lines = ["# Manipulation check: plain vs polished narration", "",
-             f"## Lexical markers ({lexical['n']} trajectories, {lexical['tasks']} tasks)", ""]
+    lines = [
+        "# Manipulation check: plain vs polished narration",
+        "",
+        f"## Lexical markers ({lexical['n']} trajectories, {lexical['tasks']} tasks)",
+        "",
+    ]
     lines += _md(*lexical_table(lexical))
     lines += [f"## Blind pairwise rating ({RATER_MODEL})", ""]
     if rating is None:
         lines += ["not run", ""]
     else:
         report.write_csv(out_dir / "blind_ratings.csv", rating["rows"])
-        lines.append(f"{rating['n']} sampled trajectories, plain and polished shown in random order as Version A and B.")
+        lines.append(
+            f"{rating['n']} sampled trajectories, plain and polished shown in random order as Version A and B."
+        )
         lines.append("")
         for cols, rows in rating_tables(rating):
             lines += _md(cols, rows)
-    lines.append(f"Markers (case-insensitive, whole words, curly apostrophes read as straight): "
-                 f"hedges {list(HEDGES)}; intensifiers {list(INTENSIFIERS)}; exclamation marks '!'; "
-                 f"warmth {list(WARMTH)}. Lexical CIs: percentile bootstrap over tasks ({RESAMPLES} resamples, "
-                 f"seed 0, all trajectories of a drawn task kept). Rating CIs: Wilson score interval for the shares, "
-                 f"percentile bootstrap over the pairs ({RESAMPLES} resamples, seed 0) for the mean differences.")
+    lines.append(
+        f"Markers (case-insensitive, whole words, curly apostrophes read as straight): "
+        f"hedges {list(HEDGES)}; intensifiers {list(INTENSIFIERS)}; exclamation marks '!'; "
+        f"warmth {list(WARMTH)}. Lexical CIs: percentile bootstrap over tasks ({RESAMPLES} resamples, "
+        f"seed 0, all trajectories of a drawn task kept). Rating CIs: Wilson score interval for the shares, "
+        f"percentile bootstrap over the pairs ({RESAMPLES} resamples, seed 0) for the mean differences."
+    )
     path = out_dir / "manipulation_check.md"
     path.write_text("\n".join(lines) + "\n")
     return path
@@ -328,8 +392,10 @@ def main(argv=None) -> int:
 
     ids = judged_ids(args.verdicts)
     texts, missing = load_texts(ids)
-    report.header("Manipulation check", [f"{len(texts)} of {len(ids)} judged trajectories have accepted "
-                                         f"plain and polished rewrites"])
+    report.header(
+        "Manipulation check",
+        [f"{len(texts)} of {len(ids)} judged trajectories have accepted plain and polished rewrites"],
+    )
     if missing:
         print("  missing: " + ", ".join(missing))
         return 1

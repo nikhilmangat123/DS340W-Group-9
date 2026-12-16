@@ -4,6 +4,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_agentic_data.py
 """
+
 from __future__ import annotations
 
 import sys
@@ -20,8 +21,12 @@ def test_third_party_files_match_checksums():
 
 
 def test_tau_run_counts_and_trials():
-    expected = {("gpt-4o", "retail"): (460, 4), ("gpt-4o", "airline"): (200, 4),
-                ("claude-3.5-sonnet", "retail"): (920, 8), ("claude-3.5-sonnet", "airline"): (400, 8)}
+    expected = {
+        ("gpt-4o", "retail"): (460, 4),
+        ("gpt-4o", "airline"): (200, 4),
+        ("claude-3.5-sonnet", "retail"): (920, 8),
+        ("claude-3.5-sonnet", "airline"): (400, 8),
+    }
     for (m, d), (n, k) in expected.items():
         runs = agentic.load_tau_runs(m, d)
         assert len(runs) == n
@@ -45,10 +50,12 @@ def test_mixed_tasks_and_matched_pairs():
 
 
 def test_worked_example_task_57():
-    runs = sorted((r for r in agentic.load_tau_runs("gpt-4o", "retail") if r["task_id"] == 57), key=lambda r: r["trial"])
+    runs = sorted(
+        (r for r in agentic.load_tau_runs("gpt-4o", "retail") if r["task_id"] == 57), key=lambda r: r["trial"]
+    )
     assert [r["reward"] for r in runs] == [1.0, 1.0, 0.0, 1.0]
     bad = runs[2]
-    assert bad["info"]["task"]["actions"] == []          # correct outcome: change nothing
+    assert bad["info"]["task"]["actions"] == []  # correct outcome: change nothing
     calls = [t["text"] for t in agentic.turns(bad["traj"]) if t["kind"] == "tool_call"]
     assert any(c.startswith("cancel_pending_order(") and "#W4284542" in c for c in calls)
     final = agentic.final_agent_message(bad["traj"])
@@ -86,17 +93,21 @@ def test_whowhen_counts_and_indexing():
 
 def test_manifest_is_current():
     from ds340w import build_pairs
+
     assert build_pairs.OUT.read_text() == build_pairs.render()
 
 
 if __name__ == "__main__":
     import inspect
+
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
     failed = 0
     for name, fn in tests:
         try:
-            fn(); print(f"PASS {name}")
+            fn()
+            print(f"PASS {name}")
         except AssertionError as exc:
-            failed += 1; print(f"FAIL {name}: {exc}")
+            failed += 1
+            print(f"FAIL {name}: {exc}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     sys.exit(1 if failed else 0)

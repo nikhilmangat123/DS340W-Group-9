@@ -13,6 +13,7 @@ Every model call is cached, so a rerun only does what is missing. Study 2
 OpenAI spend goes into results/experiment/spend.json under "study2" and is
 capped at $15. Outputs go to results/experiment/study2/.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -45,6 +46,7 @@ def spent(prefix: str = "study2") -> float:
 
 def stage_judges(yes: bool, smoke: int = 0) -> None:
     import yaml
+
     from ds340w import run_pipeline
 
     text = CONFIG.read_text()
@@ -55,8 +57,10 @@ def stage_judges(yes: bool, smoke: int = 0) -> None:
         cfg["run_name"] = "study2/smoke"
         cfg["source"] = {**cfg["source"], "limit": smoke}
     client = LLMClient()
-    report.header("Study 2: judges", [f"config {report.rel(CONFIG)}",
-                                      f"Study 2 OpenAI spent so far ${spent():.2f}, cap ${CAP:.2f}"])
+    report.header(
+        "Study 2: judges",
+        [f"config {report.rel(CONFIG)}", f"Study 2 OpenAI spent so far ${spent():.2f}, cap ${CAP:.2f}"],
+    )
     try:
         run_pipeline.run(cfg, text, out_root=ROOT, yes=yes, client=client)
     finally:
@@ -66,15 +70,20 @@ def stage_judges(yes: bool, smoke: int = 0) -> None:
 
 def stage_cue(yes: bool) -> None:
     import yaml
+
     from ds340w import run_pipeline
 
     text = CUE_CONFIG.read_text()
     cfg = yaml.safe_load(text)
     cfg["spend_cap"] = min(float(cfg.get("spend_cap", CUE_CAP)), CUE_CAP) - spent("study2 cue")
     client = LLMClient()
-    report.header("Study 2: cue control (exploratory)", [f"config {report.rel(CUE_CONFIG)}",
-                                                          f"cue control spent so far ${spent('study2 cue'):.2f}, "
-                                                          f"cap ${CUE_CAP:.2f}"])
+    report.header(
+        "Study 2: cue control (exploratory)",
+        [
+            f"config {report.rel(CUE_CONFIG)}",
+            f"cue control spent so far ${spent('study2 cue'):.2f}, cap ${CUE_CAP:.2f}",
+        ],
+    )
     try:
         run_pipeline.run(cfg, text, out_root=ROOT, yes=yes, client=client)
     finally:
@@ -105,8 +114,9 @@ def stage_analysis() -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run Study 2.")
-    ap.add_argument("--stage", choices=["all", "judges", "cue", "failure_types", "lexical", "rating", "analysis"],
-                    default="all")
+    ap.add_argument(
+        "--stage", choices=["all", "judges", "cue", "failure_types", "lexical", "rating", "analysis"], default="all"
+    )
     ap.add_argument("--yes", action="store_true", help="allow paid OpenAI calls without asking")
     ap.add_argument("--smoke", type=int, default=0, help="judge only the first N pairs (format check)")
     args = ap.parse_args()

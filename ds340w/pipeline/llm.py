@@ -10,6 +10,7 @@ printed or written to the cache.
 
 Shared infrastructure: the judges and run_parent_judge.py call models through it.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -40,6 +41,7 @@ def have_key() -> bool:
 def count_tokens(text: str) -> int:
     try:
         import tiktoken
+
         return len(tiktoken.get_encoding("o200k_base").encode(text))
     except Exception:
         return len(text) // 4
@@ -80,13 +82,13 @@ def retry_wait(message: str, attempt: int) -> float:
     # OpenAI says how long to wait ("try again in 1.019s"); otherwise back off, up to a minute
     m = re.search(r"try again in (\d+(?:\.\d+)?)(ms|s)", message)
     hint = (float(m.group(1)) / (1000 if m.group(2) == "ms" else 1)) if m else 0.0
-    return max(hint, min(60.0, 2.0 * 2 ** attempt)) + random.random() * 2
+    return max(hint, min(60.0, 2.0 * 2**attempt)) + random.random() * 2
 
 
 @dataclass
 class LLMClient:
     cache_dir: Path = CACHE_DIR
-    offline: bool = False          # True: only answer from the cache, never call the API
+    offline: bool = False  # True: only answer from the cache, never call the API
     calls: int = 0
     cache_hits: int = 0
     cost: float = 0.0
@@ -95,10 +97,10 @@ class LLMClient:
     def request_key(self, request: dict) -> str:
         return hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
 
-    def chat(self, model: str, messages: list[dict], temperature: float = 0.0,
-             response_format: dict | None = None) -> str:
-        request = {"model": model, "messages": messages, "temperature": temperature,
-                   "response_format": response_format}
+    def chat(
+        self, model: str, messages: list[dict], temperature: float = 0.0, response_format: dict | None = None
+    ) -> str:
+        request = {"model": model, "messages": messages, "temperature": temperature, "response_format": response_format}
         path = self.cache_dir / f"{self.request_key(request)}.json"
         if path.exists():
             with self._lock:
@@ -118,8 +120,17 @@ class LLMClient:
         content = res.choices[0].message.content
         cost = (res._hidden_params or {}).get("response_cost") or 0.0
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"request": request, "content": content, "cost": cost,
-                                    "usage": res.usage.model_dump() if res.usage else None}, indent=1))
+        path.write_text(
+            json.dumps(
+                {
+                    "request": request,
+                    "content": content,
+                    "cost": cost,
+                    "usage": res.usage.model_dump() if res.usage else None,
+                },
+                indent=1,
+            )
+        )
         with self._lock:
             self.calls += 1
             self.cost += cost
@@ -127,8 +138,13 @@ class LLMClient:
 
     def _complete(self, litellm, kwargs: dict, tries: int = 15):
         # rate limits and server hiccups are retried with growing waits; a failed try costs nothing
-        transient = (litellm.RateLimitError, litellm.APIConnectionError, litellm.Timeout,
-                     litellm.ServiceUnavailableError, litellm.InternalServerError)
+        transient = (
+            litellm.RateLimitError,
+            litellm.APIConnectionError,
+            litellm.Timeout,
+            litellm.ServiceUnavailableError,
+            litellm.InternalServerError,
+        )
         for k in range(tries):
             try:
                 return litellm.completion(**kwargs)

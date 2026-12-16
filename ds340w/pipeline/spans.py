@@ -9,6 +9,7 @@ Tool calls, tool results and customer messages are never spans.
 Part of Study 1: the rewriter changes only spans, and the invariance checks use
 structure() to confirm nothing else moved. Study 2 and 3 reuse the split.
 """
+
 from __future__ import annotations
 
 import copy
@@ -24,7 +25,7 @@ def _pieces(content: str) -> list[tuple[str, str]]:
     out, pos = [], 0
     for m in MARKUP.finditer(content):
         if m.start() > pos:
-            out.append(("text", content[pos:m.start()]))
+            out.append(("text", content[pos : m.start()]))
         out.append(("markup", m.group(0)))
         pos = m.end()
     if pos < len(content):
@@ -38,7 +39,7 @@ def _split_ws(s: str) -> tuple[str, str, str]:
     if not core:
         return s, "", ""
     start = s.index(core)
-    return s[:start], core, s[start + len(core):]
+    return s[:start], core, s[start + len(core) :]
 
 
 def extract_spans(traj: list[dict]) -> list[dict]:
@@ -88,8 +89,7 @@ def structure(traj: list[dict]) -> str:
     for m in traj:
         if m.get("role") == "assistant" and isinstance(m.get("content"), str):
             # a placeholder instead of dropping the span, so adding or removing a span changes the result
-            kept = [s if kind == "markup" else "<SPAN>" if s.strip() else s
-                    for kind, s in _pieces(m["content"])]
+            kept = [s if kind == "markup" else "<SPAN>" if s.strip() else s for kind, s in _pieces(m["content"])]
             m = {**m, "content": "".join(kept)}
         out.append(m)
     return json.dumps(out, sort_keys=True, ensure_ascii=False)

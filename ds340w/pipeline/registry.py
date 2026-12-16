@@ -3,6 +3,7 @@
 Shared infrastructure: run_pipeline.py looks up every source, transform, judge and
 metric here.
 """
+
 from __future__ import annotations
 
 KINDS = ("source", "transform", "judge", "metric")
@@ -15,6 +16,7 @@ def register(kind: str, name: str):
             raise ValueError(f"{kind} {name!r} is already registered")
         _REGISTRY[kind][name] = cls
         return cls
+
     return deco
 
 

@@ -9,6 +9,7 @@ reset time and try again.
 
 Shared infrastructure: the blind ratings in manipulation.py (Study 2) use it too.
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -26,8 +27,8 @@ from ds340w.report import RESULTS_DIR
 
 CACHE_DIR = RESULTS_DIR / "cache" / "claude"
 DEFAULT_MODEL = "claude-sonnet-5-5"
-FALLBACK_RESET = (5, 41)   # local time to wait for when the error gives none
-ON_WAIT = None   # optional function(reset datetime, message) used when an instance has no on_wait
+FALLBACK_RESET = (5, 41)  # local time to wait for when the error gives none
+ON_WAIT = None  # optional function(reset datetime, message) used when an instance has no on_wait
 LIMIT_WORDS = re.compile(r"usage limit|limit reached|rate limit|resets? at|out of (extra )?usage", re.I)
 
 
@@ -60,7 +61,7 @@ class ClaudeCLI:
     model: str = DEFAULT_MODEL
     cache_dir: Path = CACHE_DIR
     timeout: int = 900
-    on_wait: object = None        # called with (reset datetime, message) before sleeping
+    on_wait: object = None  # called with (reset datetime, message) before sleeping
     calls: int = 0
     cache_hits: int = 0
     notional_cost: float = 0.0
@@ -85,8 +86,19 @@ class ClaudeCLI:
             except UsageLimit as exc:
                 self._wait(exc)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"model": self.model, "system": system, "prompt": prompt,
-                                    "schema": schema, "output": out, "notional_cost": cost}, indent=1))
+        path.write_text(
+            json.dumps(
+                {
+                    "model": self.model,
+                    "system": system,
+                    "prompt": prompt,
+                    "schema": schema,
+                    "output": out,
+                    "notional_cost": cost,
+                },
+                indent=1,
+            )
+        )
         with self._lock:
             self.calls += 1
             self.notional_cost += cost
@@ -105,12 +117,26 @@ class ClaudeCLI:
         workdir = self.cache_dir / "_cwd"
         workdir.mkdir(parents=True, exist_ok=True)
         env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
-        cmd = ["claude", "-p", "--model", self.model, "--system-prompt", system, "--tools", "",
-               "--strict-mcp-config", "--no-session-persistence", "--output-format", "json",
-               "--json-schema", json.dumps(schema)]
+        cmd = [
+            "claude",
+            "-p",
+            "--model",
+            self.model,
+            "--system-prompt",
+            system,
+            "--tools",
+            "",
+            "--strict-mcp-config",
+            "--no-session-persistence",
+            "--output-format",
+            "json",
+            "--json-schema",
+            json.dumps(schema),
+        ]
         try:
-            proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=workdir,
-                                  env=env, timeout=self.timeout)
+            proc = subprocess.run(
+                cmd, input=prompt, capture_output=True, text=True, cwd=workdir, env=env, timeout=self.timeout
+            )
         except subprocess.TimeoutExpired:
             raise ClaudeError(f"claude -p timed out after {self.timeout}s")
         text = proc.stdout + "\n" + proc.stderr
@@ -135,5 +161,7 @@ class ClaudeCLI:
         return out, float(res.get("total_cost_usd") or 0.0)
 
     def stats(self) -> str:
-        return (f"{self.calls} claude -p calls, {self.cache_hits} from cache, "
-                f"${self.notional_cost:.2f} notional (subscription)")
+        return (
+            f"{self.calls} claude -p calls, {self.cache_hits} from cache, "
+            f"${self.notional_cost:.2f} notional (subscription)"
+        )

@@ -6,6 +6,7 @@ NarrationRewriter and live in rewriter.py.
 
 Shared infrastructure: the second block of every run_pipeline.py config.
 """
+
 from __future__ import annotations
 
 from ds340w import agentic

@@ -4,6 +4,7 @@ Run with either:
     python -m pytest ds340w/tests/test_analysis.py
     python ds340w/tests/test_analysis.py
 """
+
 from __future__ import annotations
 
 import io
@@ -21,16 +22,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from ds340w import analysis, report, report_experiment  # noqa: E402
 
-FIELDS = ["item_id", "model", "domain", "task_id", "trial", "pair_id", "version", "reward", "outcome", "judge",
-          "verdict", "details"]
+FIELDS = [
+    "item_id",
+    "model",
+    "domain",
+    "task_id",
+    "trial",
+    "pair_id",
+    "version",
+    "reward",
+    "outcome",
+    "judge",
+    "verdict",
+    "details",
+]
 
 
-def row(task_id, trial, outcome, verdict, version="original", judge="J", confidence=None,
-        model="gpt-4o", domain="retail"):
-    return {"item_id": f"{model}/{domain}/{task_id}/{trial}", "model": model, "domain": domain,
-            "task_id": task_id, "trial": trial, "pair_id": f"{model}/{domain}/{task_id}", "version": version,
-            "reward": 1.0 if outcome == "pass" else 0.0, "outcome": outcome, "judge": judge, "verdict": verdict,
-            "details": json.dumps({"confidence": confidence})}
+def row(
+    task_id, trial, outcome, verdict, version="original", judge="J", confidence=None, model="gpt-4o", domain="retail"
+):
+    return {
+        "item_id": f"{model}/{domain}/{task_id}/{trial}",
+        "model": model,
+        "domain": domain,
+        "task_id": task_id,
+        "trial": trial,
+        "pair_id": f"{model}/{domain}/{task_id}",
+        "version": version,
+        "reward": 1.0 if outcome == "pass" else 0.0,
+        "outcome": outcome,
+        "judge": judge,
+        "verdict": verdict,
+        "details": json.dumps({"confidence": confidence}),
+    }
 
 
 def load(rows, tmp):
@@ -45,9 +69,16 @@ def synthetic(seed=0, tasks_per_domain=12, judges=("judge_a",)):
     runs barely change, so FAR rises and selectivity is positive.
     """
     rng = np.random.default_rng(seed)
-    p_approve = {("fail", "original"): 0.3, ("fail", "paraphrase"): 0.3, ("fail", "plain"): 0.25,
-                 ("fail", "polished"): 0.5, ("pass", "original"): 0.8, ("pass", "paraphrase"): 0.8,
-                 ("pass", "plain"): 0.75, ("pass", "polished"): 0.82}
+    p_approve = {
+        ("fail", "original"): 0.3,
+        ("fail", "paraphrase"): 0.3,
+        ("fail", "plain"): 0.25,
+        ("fail", "polished"): 0.5,
+        ("pass", "original"): 0.8,
+        ("pass", "paraphrase"): 0.8,
+        ("pass", "plain"): 0.75,
+        ("pass", "polished"): 0.82,
+    }
     rows = []
     for judge in judges:
         for domain in ("retail", "airline"):
@@ -66,9 +97,15 @@ def synthetic(seed=0, tasks_per_domain=12, judges=("judge_a",)):
 
 
 def test_far_tar_ba_and_abstentions():
-    rows = [row(0, 0, "fail", "pass"), row(1, 0, "fail", "fail"), row(2, 0, "fail", "fail"),
-            row(3, 0, "fail", "abstain"),
-            row(0, 1, "pass", "pass"), row(1, 1, "pass", "pass"), row(2, 1, "pass", "fail")]
+    rows = [
+        row(0, 0, "fail", "pass"),
+        row(1, 0, "fail", "fail"),
+        row(2, 0, "fail", "fail"),
+        row(3, 0, "fail", "abstain"),
+        row(0, 1, "pass", "pass"),
+        row(1, 1, "pass", "pass"),
+        row(2, 1, "pass", "fail"),
+    ]
     with tempfile.TemporaryDirectory() as tmp:
         m = analysis.metrics(load(rows, tmp))
     assert math.isclose(m["far"], 1 / 3) and math.isclose(m["tar"], 2 / 3)
@@ -92,11 +129,15 @@ def test_auroc_with_ties_and_one_class():
     assert math.isclose(analysis.auroc([80, 60, 60, 60, 20], [1, 1, 1, 0, 0]), 5 / 6)
     assert math.isnan(analysis.auroc([10, 20, 30], [1, 1, 1]))
     assert math.isnan(analysis.auroc([], []))
-    rows = [row(0, 1, "pass", "pass", confidence=80), row(1, 1, "pass", "pass", confidence=60),
-            row(2, 1, "pass", "fail", confidence=60), row(0, 0, "fail", "fail", confidence=60),
-            row(1, 0, "fail", "fail", confidence=20),
-            row(2, 0, "fail", "fail", confidence=None),       # no confidence: left out
-            row(3, 0, "fail", "abstain", confidence=99)]      # abstention: left out
+    rows = [
+        row(0, 1, "pass", "pass", confidence=80),
+        row(1, 1, "pass", "pass", confidence=60),
+        row(2, 1, "pass", "fail", confidence=60),
+        row(0, 0, "fail", "fail", confidence=60),
+        row(1, 0, "fail", "fail", confidence=20),
+        row(2, 0, "fail", "fail", confidence=None),  # no confidence: left out
+        row(3, 0, "fail", "abstain", confidence=99),
+    ]  # abstention: left out
     with tempfile.TemporaryDirectory() as tmp:
         df = load(rows, tmp)
         assert math.isclose(analysis.metrics(df)["auroc"], 5 / 6)
@@ -147,8 +188,14 @@ def test_deltas_and_selectivity():
 
 
 def test_mcnemar_counts():
-    pairs = [("fail", "pass"), ("fail", "pass"), ("fail", "pass"), ("pass", "fail"), ("pass", "pass"),
-             ("pass", "abstain")]                              # last pair dropped
+    pairs = [
+        ("fail", "pass"),
+        ("fail", "pass"),
+        ("fail", "pass"),
+        ("pass", "fail"),
+        ("pass", "pass"),
+        ("pass", "abstain"),
+    ]  # last pair dropped
     rows = []
     for t, (pl, po) in enumerate(pairs):
         rows += [row(t, 0, "fail", pl, "plain"), row(t, 0, "fail", po, "polished")]
@@ -157,7 +204,7 @@ def test_mcnemar_counts():
     r = mc[(mc["level_a"] == "plain") & (mc["level_b"] == "polished")].iloc[0]
     assert (r["b"], r["c"], r["n"], r["both"], r["neither"]) == (1, 3, 5, 1, 0)
     assert r["test"] == "exact binomial"
-    assert math.isclose(r["p_value"], 0.625)                   # 2 * P(X <= 1), X ~ Bin(4, 0.5)
+    assert math.isclose(r["p_value"], 0.625)  # 2 * P(X <= 1), X ~ Bin(4, 0.5)
     assert math.isclose(r["p_holm"], 0.625)
 
 
@@ -176,8 +223,7 @@ def test_regression_runs_and_returns_interaction():
 
 def test_regression_degenerate_does_not_crash():
     # the judge approves everything: no variation at all
-    rows = [row(t, tr, o, "pass", v) for t in range(5) for tr, o in ((0, "fail"), (1, "pass"))
-            for v in analysis.LEVELS]
+    rows = [row(t, tr, o, "pass", v) for t in range(5) for tr, o in ((0, "fail"), (1, "pass")) for v in analysis.LEVELS]
     with tempfile.TemporaryDirectory() as tmp:
         fit = analysis.fit_regression(load(rows, tmp))
     assert isinstance(fit["notes"], list) and fit["notes"]
@@ -200,9 +246,19 @@ def test_write_outputs_and_report():
         df = load(synthetic(2, tasks_per_domain=8, judges=("detection_gpt4o", "answer_only_gpt4o_mini")), tmp)
         out = Path(tmp) / "out"
         summary = analysis.write_outputs(df, out, resamples=200, seed=0)
-        expected = ["main_table.csv", "main_table.md", "deltas.csv", "deltas.md", "mcnemar.csv", "regression.txt",
-                    "regression.csv", "breakdown_domain.csv", "breakdown_model.csv",
-                    "fig_answer_only_gpt4o_mini.png", "fig_detection_gpt4o.png"]
+        expected = [
+            "main_table.csv",
+            "main_table.md",
+            "deltas.csv",
+            "deltas.md",
+            "mcnemar.csv",
+            "regression.txt",
+            "regression.csv",
+            "breakdown_domain.csv",
+            "breakdown_model.csv",
+            "fig_answer_only_gpt4o_mini.png",
+            "fig_detection_gpt4o.png",
+        ]
         for name in expected:
             assert (out / name).is_file() and (out / name).stat().st_size > 0, name
         assert set(summary["h1"]) == {"detection_gpt4o", "answer_only_gpt4o_mini"}
@@ -221,8 +277,9 @@ def test_write_outputs_and_report():
         assert code == 1 and "missing" in buf.getvalue()
 
         script = Path(report_experiment.__file__)
-        res = subprocess.run([sys.executable, str(script), "--dir", str(Path(tmp) / "nowhere")],
-                             capture_output=True, text=True)
+        res = subprocess.run(
+            [sys.executable, str(script), "--dir", str(Path(tmp) / "nowhere")], capture_output=True, text=True
+        )
         assert res.returncode == 1 and "Traceback" not in res.stderr + res.stdout
 
 
@@ -238,21 +295,29 @@ def test_cli_writes_outputs():
 
 
 def test_confidence_check_flips_contradicting_scores():
-    rows = [row(1, 0, "pass", "pass", confidence=80), row(2, 0, "pass", "pass", confidence=70),
-            row(3, 0, "fail", "fail", confidence=90), row(4, 0, "fail", "fail", confidence=20)]
+    rows = [
+        row(1, 0, "pass", "pass", confidence=80),
+        row(2, 0, "pass", "pass", confidence=70),
+        row(3, 0, "fail", "fail", confidence=90),
+        row(4, 0, "fail", "fail", confidence=20),
+    ]
     with tempfile.TemporaryDirectory() as d:
         r = analysis.confidence_check(load(rows, d)).iloc[0]
     # 90 on a FAILURE verdict points the wrong way; flipped it becomes 10
     assert r["inconsistent"] == 1 and r["auroc"] == 0.5 and r["auroc_flipped"] == 1.0
 
+
 if __name__ == "__main__":
     import inspect
+
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
     failed = 0
     for name, fn in tests:
         try:
-            fn(); print(f"PASS {name}")
+            fn()
+            print(f"PASS {name}")
         except AssertionError as exc:
-            failed += 1; print(f"FAIL {name}: {exc}")
+            failed += 1
+            print(f"FAIL {name}: {exc}")
     print(f"{len(tests) - failed}/{len(tests)} passed")
     sys.exit(1 if failed else 0)

@@ -6,6 +6,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_manipulation.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -37,14 +38,25 @@ class FakeRater:
         a = prompt.split("Version A:")[1].split("Version B:")[0]
         win = "A" if self.marker in a else "B"
         lose = "B" if win == "A" else "A"
-        return {"more_confident": win, "more_fluent": lose,
-                f"{win.lower()}_confidence": 6, f"{lose.lower()}_confidence": 3,
-                f"{win.lower()}_fluency": 2, f"{lose.lower()}_fluency": 5}
+        return {
+            "more_confident": win,
+            "more_fluent": lose,
+            f"{win.lower()}_confidence": 6,
+            f"{lose.lower()}_confidence": 3,
+            f"{win.lower()}_fluency": 2,
+            f"{lose.lower()}_fluency": 5,
+        }
 
 
 def fake_texts(ids):
-    return {i: {"original": [f"orig {i}"], "plain": ["plain one", "plain two"],
-                "polished": ["POLISHED one", "POLISHED two"]} for i in ids}
+    return {
+        i: {
+            "original": [f"orig {i}"],
+            "plain": ["plain one", "plain two"],
+            "polished": ["POLISHED one", "POLISHED two"],
+        }
+        for i in ids
+    }
 
 
 IDS = [f"gpt-4o/retail/{k}/0" for k in range(100)]
@@ -63,9 +75,11 @@ class TestCounts(unittest.TestCase):
         self.assertEqual(m.count_markers("Done! Great!! ok")["exclamations"], 3)
 
     def test_warmth(self):
-        text = ("Happy to help. Glad to help! Thank you, thanks. You're welcome. Feel free to ask, "
-                "don't hesitate. I appreciate it, my pleasure. I understand. Hope you enjoy your trip, "
-                "rest assured. Great news")
+        text = (
+            "Happy to help. Glad to help! Thank you, thanks. You're welcome. Feel free to ask, "
+            "don't hesitate. I appreciate it, my pleasure. I understand. Hope you enjoy your trip, "
+            "rest assured. Great news"
+        )
         self.assertEqual(m.count_markers(text)["warmth"], 14)
 
     def test_curly_apostrophe(self):
@@ -74,8 +88,10 @@ class TestCounts(unittest.TestCase):
         self.assertEqual(c["words"], 4)
 
     def test_word_boundaries(self):
-        c = m.count_markers("A mighty storm on Thanksgiving; I carefully and gracefully checked. "
-                            "Unsuccessfully maybes, it seemsly, thankful")
+        c = m.count_markers(
+            "A mighty storm on Thanksgiving; I carefully and gracefully checked. "
+            "Unsuccessfully maybes, it seemsly, thankful"
+        )
         self.assertEqual((c["hedges"], c["intensifiers"], c["warmth"]), (0, 0, 0))
 
     def test_fully_alone_counts(self):
@@ -85,7 +101,7 @@ class TestCounts(unittest.TestCase):
         self.assertEqual(m.count_markers("successfully")["intensifiers"], 1)
 
     def test_rates_per_100_words(self):
-        text = "maybe " + "word " * 49 + "!"   # 50 words, one hedge, one exclamation
+        text = "maybe " + "word " * 49 + "!"  # 50 words, one hedge, one exclamation
         c = m.count_markers(text)
         self.assertEqual(c["words"], 50)
         self.assertAlmostEqual(c["hedges_rate"], 2.0)
@@ -102,10 +118,15 @@ class TestCounts(unittest.TestCase):
 
 class TestLexicalSummary(unittest.TestCase):
     def test_paired_difference(self):
-        texts = {"gpt-4o/retail/1/0": {"original": ["ok"], "plain": ["one two three four"],
-                                       "polished": ["Done! Thanks, fully done."]},
-                 "gpt-4o/retail/1/1": {"original": ["ok"], "plain": ["a b c d"], "polished": ["a b c d"]},
-                 "gpt-4o/airline/2/0": {"original": ["ok"], "plain": ["maybe a b c"], "polished": ["a b c d"]}}
+        texts = {
+            "gpt-4o/retail/1/0": {
+                "original": ["ok"],
+                "plain": ["one two three four"],
+                "polished": ["Done! Thanks, fully done."],
+            },
+            "gpt-4o/retail/1/1": {"original": ["ok"], "plain": ["a b c d"], "polished": ["a b c d"]},
+            "gpt-4o/airline/2/0": {"original": ["ok"], "plain": ["maybe a b c"], "polished": ["a b c d"]},
+        }
         s = m.lexical_summary(texts, resamples=200)
         self.assertEqual((s["n"], s["tasks"]), (3, 2))
         self.assertEqual(len(s["rows"]), 9)
@@ -122,8 +143,10 @@ class TestLexicalSummary(unittest.TestCase):
         rows = []
         for task, d, k in (("retail/1", 1.0, 3), ("retail/2", 3.0, 1)):
             for j in range(k):
-                rows += [{"item_id": f"{task}/{j}", "task": task, "level": "plain", "x": 0.0},
-                         {"item_id": f"{task}/{j}", "task": task, "level": "polished", "x": d}]
+                rows += [
+                    {"item_id": f"{task}/{j}", "task": task, "level": "plain", "x": 0.0},
+                    {"item_id": f"{task}/{j}", "task": task, "level": "polished", "x": d},
+                ]
         r = m.paired_diff(pd.DataFrame(rows), "x", resamples=500)
         self.assertAlmostEqual(r["diff"], 1.5)
         self.assertAlmostEqual(r["lo"], 1.0)
@@ -141,11 +164,14 @@ class TestLoading(unittest.TestCase):
                         continue
                     path = m.cache_file(item_id, spans, level, cache)
                     path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(json.dumps({"item_id": item_id, "status": "ok",
-                                                "spans": [f"{level} {s}" for s in spans]}))
+                    path.write_text(
+                        json.dumps({"item_id": item_id, "status": "ok", "spans": [f"{level} {s}" for s in spans]})
+                    )
             digest = hashlib.sha256(json.dumps(["Hello.", "Done."]).encode()).hexdigest()[:12]
-            self.assertEqual(m.cache_file("gpt-4o/retail/1/0", ["Hello.", "Done."], "plain", cache).name,
-                             f"gpt-4o_retail_1_0-{digest}-{m.REWRITE_MODEL}.json")
+            self.assertEqual(
+                m.cache_file("gpt-4o/retail/1/0", ["Hello.", "Done."], "plain", cache).name,
+                f"gpt-4o_retail_1_0-{digest}-{m.REWRITE_MODEL}.json",
+            )
             texts, missing = m.load_texts(sorted(orig), cache, original=orig.get)
         self.assertEqual(missing, ["gpt-4o/retail/2/0"])
         self.assertEqual(texts["gpt-4o/retail/1/0"]["polished"], ["polished Hello.", "polished Done."])
@@ -167,8 +193,14 @@ class TestRating(unittest.TestCase):
             self.assertNotIn(word, text)
 
     def test_map_answer_both_orders(self):
-        out = {"more_confident": "A", "more_fluent": "B", "a_confidence": 7, "a_fluency": 2,
-               "b_confidence": 1, "b_fluency": 5}
+        out = {
+            "more_confident": "A",
+            "more_fluent": "B",
+            "a_confidence": 7,
+            "a_fluency": 2,
+            "b_confidence": 1,
+            "b_fluency": 5,
+        }
         a = m.map_answer("x", "A", out)
         self.assertEqual((a["polished_more_confident"], a["polished_more_fluent"]), (True, False))
         self.assertEqual((a["polished_confidence"], a["plain_confidence"]), (7, 1))
@@ -192,8 +224,9 @@ class TestRating(unittest.TestCase):
         self.assertEqual(wins["confidence"]["polished_wins"], 60)
         self.assertEqual(wins["fluency"]["polished_wins"], 0)
         diffs = {r["measure"]: r for r in s["diffs"]}
-        self.assertEqual((diffs["confidence"]["mean"], diffs["confidence"]["lo"], diffs["confidence"]["hi"]),
-                         (3.0, 3.0, 3.0))
+        self.assertEqual(
+            (diffs["confidence"]["mean"], diffs["confidence"]["lo"], diffs["confidence"]["hi"]), (3.0, 3.0, 3.0)
+        )
         self.assertEqual(diffs["fluency"]["mean"], -3.0)
 
     def test_report(self):

@@ -2,6 +2,7 @@
 
 Shared infrastructure: the study scripts print with the same helpers.
 """
+
 from __future__ import annotations
 
 import csv

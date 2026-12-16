@@ -6,6 +6,7 @@
 # analysis (ds340w/analysis.py).
 # scikit-learn is for the Study 3 detectors (ds340w/detector.py); sentence-transformers,
 # transformers and torch for its embedding model (model B, CPU only).
+# ruff formats and lints the code (settings in ruff.toml at the repo root).
 # tiktoken is optional: dataset_stats.py and the cost estimates use it for
 # token counts if present (it comes with requirements-taubench.txt).
 pytest==9.2.0
@@ -19,3 +20,4 @@ scikit-learn==1.10.0
 sentence-transformers==6.3.0
 transformers==5.27.1
 torch==2.15.0
+ruff==0.17.7

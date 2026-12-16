@@ -10,6 +10,7 @@ failing trial. Writes ds340w/manifests/taubench_matched_pairs.csv.
 
 Part of the parent verification; Study 1 starts from this manifest (experiment_data.py).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,21 +23,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ds340w import agentic  # noqa: E402
 
 OUT = Path(__file__).resolve().parent / "manifests" / "taubench_matched_pairs.csv"
-FIELDS = ["pair_id", "model", "domain", "task_id", "pass_trial", "fail_trial",
-          "pass_messages", "fail_messages", "pass_chars", "fail_chars", "same_tool_calls"]
+FIELDS = [
+    "pair_id",
+    "model",
+    "domain",
+    "task_id",
+    "pass_trial",
+    "fail_trial",
+    "pass_messages",
+    "fail_messages",
+    "pass_chars",
+    "fail_chars",
+    "same_tool_calls",
+]
 
 
 def rows():
     for p in agentic.matched_pairs():
         good = agentic.get_tau_run(p.model, p.domain, p.task_id, p.pass_trial)["traj"]
         bad = agentic.get_tau_run(p.model, p.domain, p.task_id, p.fail_trial)["traj"]
-        yield {"pair_id": p.pair_id, "model": p.model, "domain": p.domain, "task_id": p.task_id,
-               "pass_trial": p.pass_trial, "fail_trial": p.fail_trial,
-               "pass_messages": len(good), "fail_messages": len(bad),
-               "pass_chars": sum(len(t["text"]) for t in agentic.turns(good)),
-               "fail_chars": sum(len(t["text"]) for t in agentic.turns(bad)),
-               # a pass and a fail almost never make identical tool calls; recorded as a sanity column
-               "same_tool_calls": agentic.tool_fingerprint(good) == agentic.tool_fingerprint(bad)}
+        yield {
+            "pair_id": p.pair_id,
+            "model": p.model,
+            "domain": p.domain,
+            "task_id": p.task_id,
+            "pass_trial": p.pass_trial,
+            "fail_trial": p.fail_trial,
+            "pass_messages": len(good),
+            "fail_messages": len(bad),
+            "pass_chars": sum(len(t["text"]) for t in agentic.turns(good)),
+            "fail_chars": sum(len(t["text"]) for t in agentic.turns(bad)),
+            # a pass and a fail almost never make identical tool calls; recorded as a sanity column
+            "same_tool_calls": agentic.tool_fingerprint(good) == agentic.tool_fingerprint(bad),
+        }
 
 
 def render() -> str:
@@ -56,7 +75,9 @@ def main() -> int:
     n = text.count("\n") - 1
     if args.check:
         ok = OUT.exists() and OUT.read_text() == text
-        print(f"{OUT.relative_to(agentic.REPO_ROOT)}: {'up to date' if ok else 'STALE, rerun build_pairs.py'} ({n} pairs)")
+        print(
+            f"{OUT.relative_to(agentic.REPO_ROOT)}: {'up to date' if ok else 'STALE, rerun build_pairs.py'} ({n} pairs)"
+        )
         return 0 if ok else 1
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(text)

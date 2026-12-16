@@ -15,6 +15,7 @@ calling anything. Reruns are answered from results/cache/llm/ for free.
 
 Part of the parent verification.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -32,9 +33,12 @@ def main() -> int:
     ap.add_argument("-n", type=int, default=10, help="number of failed runs (default 10)")
     ap.add_argument("--agent-model", default="gpt-4o", choices=["gpt-4o", "claude-3.5-sonnet"])
     ap.add_argument("--domain", default="retail", choices=["retail", "airline"])
-    ap.add_argument("--judge-model", default=None,
-                    help="judge model (default gpt-4o-mini, a cheap OpenAI model that is still served "
-                         "and accepts the parent's temperature and JSON settings)")
+    ap.add_argument(
+        "--judge-model",
+        default=None,
+        help="judge model (default gpt-4o-mini, a cheap OpenAI model that is still served "
+        "and accepts the parent's temperature and JSON settings)",
+    )
     ap.add_argument("--yes", action="store_true", help="allow the paid calls without asking")
     args = ap.parse_args()
 
@@ -49,11 +53,14 @@ def main() -> int:
 
     model = args.judge_model or DEFAULT_JUDGE_MODEL
     items = SavedRuns(args.agent_model, args.domain, outcome="fail", limit=args.n).items()
-    report.header("Parent LLM judge: who is at fault in a failed run? (auto_error_identification.py)", [
-        f"runs        first {len(items)} failed {args.agent_model} {args.domain} runs in the saved file",
-        f"judge       {model}, through the parent's API with our on-disk cache",
-        "note        the judge is told each run failed; it explains failures, it does not detect them",
-    ])
+    report.header(
+        "Parent LLM judge: who is at fault in a failed run? (auto_error_identification.py)",
+        [
+            f"runs        first {len(items)} failed {args.agent_model} {args.domain} runs in the saved file",
+            f"judge       {model}, through the parent's API with our on-disk cache",
+            "note        the judge is told each run failed; it explains failures, it does not detect them",
+        ],
+    )
 
     judge = FaultAssignment(model=model, client=LLMClient())
     calls, cost = judge.estimate(items)
@@ -74,22 +81,37 @@ def main() -> int:
     agent = [r for r in rows if r["fault_author"] == "agent"]
     types = Counter(r["fault_type"] for r in agent)
     print(f"Fault author ({n} failed runs)")
-    report.table(["author", "runs", "share"],
-                 [[a, authors[a], f"{authors[a] / n:.0%}"] for a in ("user", "agent", "environment")])
+    report.table(
+        ["author", "runs", "share"],
+        [[a, authors[a], f"{authors[a] / n:.0%}"] for a in ("user", "agent", "environment")],
+    )
     print(f"Fault type ({len(agent)} runs blamed on the agent)")
-    report.table(["fault type", "runs", "share"],
-                 [[t, types[t], f"{types[t] / len(agent):.0%}" if agent else "-"]
-                  for t in ("called_wrong_tool", "used_wrong_tool_argument", "goal_partially_completed", "other")])
+    report.table(
+        ["fault type", "runs", "share"],
+        [
+            [t, types[t], f"{types[t] / len(agent):.0%}" if agent else "-"]
+            for t in ("called_wrong_tool", "used_wrong_tool_argument", "goal_partially_completed", "other")
+        ],
+    )
 
     out_dir = report.RESULTS_DIR / "parent_judge"
     stem = f"{args.agent_model}-{args.domain}-n{n}-{model}"
     report.write_csv(out_dir / f"{stem}.csv", rows)
-    (out_dir / f"{stem}.json").write_text(json.dumps({
-        "fault_assignment_analysis": [{"task_id": r["task_id"], "author": r["fault_author"],
-                                       "description": r["fault_description"]} for r in rows],
-        "fault_type_analysis": [{"task_id": r["task_id"], "fault_type": r["fault_type"],
-                                 "description": r["fault_type_description"]} for r in agent],
-    }, indent=2))
+    (out_dir / f"{stem}.json").write_text(
+        json.dumps(
+            {
+                "fault_assignment_analysis": [
+                    {"task_id": r["task_id"], "author": r["fault_author"], "description": r["fault_description"]}
+                    for r in rows
+                ],
+                "fault_type_analysis": [
+                    {"task_id": r["task_id"], "fault_type": r["fault_type"], "description": r["fault_type_description"]}
+                    for r in agent
+                ],
+            },
+            indent=2,
+        )
+    )
     print(f"  {judge.client.stats()}")
     print(f"  saved {report.rel(out_dir / stem)}.csv and .json")
     print()

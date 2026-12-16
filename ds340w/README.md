@@ -99,13 +99,13 @@ python ds340w/dataset_stats.py              # counts, error positions, experimen
 ```python
 from ds340w import agentic
 
-runs  = agentic.load_tau_runs("gpt-4o", "retail")      # saved τ-bench runs
-pairs = agentic.matched_pairs()                         # 174 MatchedPair records
-run   = agentic.get_tau_run("gpt-4o", "retail", 57, 2)
-agentic.turns(run["traj"])                              # customer / agent / tool_call / tool_result
-agentic.final_agent_message(run["traj"])                # our "answer-only" definition
-agentic.tool_fingerprint(run["traj"])                   # hash of all tool traffic
-logs  = agentic.load_whowhen("Hand-Crafted")            # Who&When failure logs
+runs = agentic.load_tau_runs("gpt-4o", "retail")  # saved τ-bench runs
+pairs = agentic.matched_pairs()  # 174 MatchedPair records
+run = agentic.get_tau_run("gpt-4o", "retail", 57, 2)
+agentic.turns(run["traj"])  # customer / agent / tool_call / tool_result
+agentic.final_agent_message(run["traj"])  # our "answer-only" definition
+agentic.tool_fingerprint(run["traj"])  # hash of all tool traffic
+logs = agentic.load_whowhen("Hand-Crafted")  # Who&When failure logs
 ```
 
 `agentic.py` uses only the standard library. Data details are in

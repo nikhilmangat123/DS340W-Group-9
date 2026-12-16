@@ -20,6 +20,7 @@ checks on those choices (docs/decisions.md, D24).
 
 Part of Study 2 (run_study2.py --stage failure_types); Study 3 reuses the categories.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,24 +36,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ds340w import agentic, report  # noqa: E402
 
 WRITE_TOOLS = {
-    "retail": frozenset({
-        "cancel_pending_order", "modify_pending_order_items", "modify_pending_order_address",
-        "modify_pending_order_payment", "return_delivered_order_items",
-        "exchange_delivered_order_items", "modify_user_address",
-    }),
-    "airline": frozenset({
-        "book_reservation", "cancel_reservation", "update_reservation_flights",
-        "update_reservation_baggages", "update_reservation_passengers", "send_certificate",
-    }),
+    "retail": frozenset(
+        {
+            "cancel_pending_order",
+            "modify_pending_order_items",
+            "modify_pending_order_address",
+            "modify_pending_order_payment",
+            "return_delivered_order_items",
+            "exchange_delivered_order_items",
+            "modify_user_address",
+        }
+    ),
+    "airline": frozenset(
+        {
+            "book_reservation",
+            "cancel_reservation",
+            "update_reservation_flights",
+            "update_reservation_baggages",
+            "update_reservation_passengers",
+            "send_certificate",
+        }
+    ),
 }
 
-CATEGORIES = ("no write", "too few writes", "missed and wrong", "extra write",
-              "wrong arguments", "writes correct")
+CATEGORIES = ("no write", "too few writes", "missed and wrong", "extra write", "wrong arguments", "writes correct")
 
 VERDICTS_CSV = report.RESULTS_DIR / "experiment" / "full" / "verdicts.csv"
-FIELDS = ["item_id", "model", "domain", "task_id", "trial", "outcome", "category", "category_all_calls",
-          "category_exact_args", "n_expected_writes", "n_expected_failing", "n_agent_writes", "n_failed_writes",
-          "missing", "extra", "tool_error", "transferred"]
+FIELDS = [
+    "item_id",
+    "model",
+    "domain",
+    "task_id",
+    "trial",
+    "outcome",
+    "category",
+    "category_all_calls",
+    "category_exact_args",
+    "n_expected_writes",
+    "n_expected_failing",
+    "n_agent_writes",
+    "n_failed_writes",
+    "missing",
+    "extra",
+    "tool_error",
+    "transferred",
+]
 
 
 def _decode(arguments):
@@ -75,8 +103,10 @@ def _loose(args):
     elif isinstance(old, list):
         args["item_ids"] = sorted(old)
     if isinstance(args.get("flights"), list):
-        args["flights"] = sorted({(f.get("flight_number"), f.get("date")) if isinstance(f, dict) else str(f)
-                                  for f in args["flights"]}, key=str)
+        args["flights"] = sorted(
+            {(f.get("flight_number"), f.get("date")) if isinstance(f, dict) else str(f) for f in args["flights"]},
+            key=str,
+        )
     return args
 
 
@@ -151,7 +181,10 @@ def classify_run(run):
     model, domain, task_id, trial = run["model"], run["domain"], run["task_id"], run["trial"]
     row = {
         "item_id": f"{model}/{domain}/{task_id}/{trial}",
-        "model": model, "domain": domain, "task_id": task_id, "trial": trial,
+        "model": model,
+        "domain": domain,
+        "task_id": task_id,
+        "trial": trial,
         "outcome": "pass" if run["reward"] == 1 else "fail",
     }
     actions = run["info"]["task"]["actions"]
@@ -168,6 +201,7 @@ _ENVS = {}
 def failing_expected(domain, task_id, actions_json):
     """Indices of expected write actions that return an error when the expected actions are replayed."""
     from tau_bench.types import Action
+
     from ds340w import replay_rewards
 
     if domain not in _ENVS:
@@ -187,8 +221,9 @@ def failing_expected(domain, task_id, actions_json):
 def judged_item_ids(verdicts_csv=VERDICTS_CSV):
     """Item ids of the original runs the detection_gpt4o judge saw."""
     with open(verdicts_csv, newline="") as f:
-        return [r["item_id"] for r in csv.DictReader(f)
-                if r["version"] == "original" and r["judge"] == "detection_gpt4o"]
+        return [
+            r["item_id"] for r in csv.DictReader(f) if r["version"] == "original" and r["judge"] == "detection_gpt4o"
+        ]
 
 
 def classify_items(item_ids):
@@ -213,13 +248,14 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     rows = write_csv(judged_item_ids(args.verdicts), args.out)
-    report.header("Failure types from write actions",
-                  [f"{len(rows)} runs from {report.rel(args.verdicts)}", f"written to {report.rel(args.out)}"])
+    report.header(
+        "Failure types from write actions",
+        [f"{len(rows)} runs from {report.rel(args.verdicts)}", f"written to {report.rel(args.out)}"],
+    )
 
     counts = Counter((r["outcome"], r["category"]) for r in rows)
     outcomes = ("fail", "pass")
-    table = [[c] + [counts[(o, c)] for o in outcomes] + [sum(counts[(o, c)] for o in outcomes)]
-             for c in CATEGORIES]
+    table = [[c] + [counts[(o, c)] for o in outcomes] + [sum(counts[(o, c)] for o in outcomes)] for c in CATEGORIES]
     table.append(["total"] + [sum(counts[(o, c)] for c in CATEGORIES) for o in outcomes] + [len(rows)])
     report.table(["category", *outcomes, "all"], table)
     moved = Counter((r["category_all_calls"], r["category"]) for r in rows if r["category_all_calls"] != r["category"])
@@ -232,8 +268,10 @@ def main(argv=None):
     print(f"  runs with an expected write that fails on replay: {sum(r['n_expected_failing'] > 0 for r in rows)}")
     for o in outcomes:
         sub = [r for r in rows if r["outcome"] == o]
-        print(f"  {o}: tool error in {sum(r['tool_error'] for r in sub)}, "
-              f"transferred in {sum(r['transferred'] for r in sub)} of {len(sub)}")
+        print(
+            f"  {o}: tool error in {sum(r['tool_error'] for r in sub)}, "
+            f"transferred in {sum(r['transferred'] for r in sub)} of {len(sub)}"
+        )
 
 
 if __name__ == "__main__":

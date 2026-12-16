@@ -10,6 +10,7 @@ weights, an API key or network access.
 
 Run it first, before the parent verification or any study.
 """
+
 from __future__ import annotations
 
 import platform
@@ -31,8 +32,11 @@ def line(status: str, label: str, detail: str = "") -> bool:
 def git(*args: str) -> str | None:
     try:
         out = subprocess.run(
-            ["git", *args], cwd=REPO_ROOT, check=True,
-            capture_output=True, text=True,
+            ["git", *args],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
         )
         return out.stdout.strip()
     except (OSError, subprocess.CalledProcessError):
@@ -57,8 +61,11 @@ def check_tau_bench() -> bool:
             continue
         sizes = ", ".join(f"{len(v)} {k}" for k, v in env.data.items())
         good = len(env.tasks) == n_tasks and len(env.tools_map) == n_tools
-        ok &= line(PASS if good else FAIL, f"{domain} env loads (user_strategy=human)",
-                   f"{len(env.tasks)} test tasks, {len(env.tools_map)} tools, {sizes}")
+        ok &= line(
+            PASS if good else FAIL,
+            f"{domain} env loads (user_strategy=human)",
+            f"{len(env.tasks)} test tasks, {len(env.tools_map)} tools, {sizes}",
+        )
     return ok
 
 
@@ -77,12 +84,21 @@ def main() -> int:
     print()
 
     print("Agentic data: τ-bench and Who&When (third_party/)")
-    for name, folder in (("τ-bench files match checksums", agentic.TAU_DIR),
-                         ("τ-bench judge script matches checksum", agentic.TAU_JUDGE_DIR),
-                         ("Who&When files match checksums", agentic.WW_DIR)):
+    for name, folder in (
+        ("τ-bench files match checksums", agentic.TAU_DIR),
+        ("τ-bench judge script matches checksum", agentic.TAU_JUDGE_DIR),
+        ("Who&When files match checksums", agentic.WW_DIR),
+    ):
         bad = agentic.checksum_failures(folder)
-        ok &= line(PASS if not bad else FAIL, name, "unchanged from upstream" if not bad else f"{len(bad)} changed: {bad[:2]}")
-    for m, d, n in (("gpt-4o", "retail", 460), ("gpt-4o", "airline", 200), ("claude-3.5-sonnet", "retail", 920), ("claude-3.5-sonnet", "airline", 400)):
+        ok &= line(
+            PASS if not bad else FAIL, name, "unchanged from upstream" if not bad else f"{len(bad)} changed: {bad[:2]}"
+        )
+    for m, d, n in (
+        ("gpt-4o", "retail", 460),
+        ("gpt-4o", "airline", 200),
+        ("claude-3.5-sonnet", "retail", 920),
+        ("claude-3.5-sonnet", "airline", 400),
+    ):
         got = len(agentic.load_tau_runs(m, d))
         ok &= line(PASS if got == n else FAIL, f"τ-bench {m} {d}", f"n={got:<5d} expected={n}")
     pairs = len(agentic.matched_pairs())

@@ -1,0 +1,12 @@
+# Formatting and lint settings for our code (ds340w/). third_party/ is never touched.
+line-length = 120
+target-version = "py311"
+extend-exclude = ["third_party", "results", "presentation"]
+
+[lint]
+select = ["E", "F", "W", "I"]
+
+[lint.per-file-ignores]
+# prompt text: rewrapping could change the exact strings sent to the models
+"ds340w/pipeline/rewriter.py" = ["E501"]
+"ds340w/manipulation.py" = ["E501"]

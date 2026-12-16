@@ -12,6 +12,7 @@ without OPENAI_API_KEY; their answers are cached, so a rerun costs nothing.
 
 Shared infrastructure: the Study 1 and Study 2 judge runs go through it.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -49,10 +50,18 @@ def transform_all(specs: list, items: list) -> tuple[list, set, list[dict]]:
                 if r["status"] != "ok":
                     failed.add(r["item_id"])
                 last = r["attempts"][-1]["problems"] if r["attempts"] else {}
-                log.append({"item_id": r["item_id"], "level": r["level"], "status": r["status"],
-                            "attempts": len(r["attempts"]),
-                            "failed_checks_first_attempt": " ".join(k for k, v in (r["attempts"][0]["problems"] if r["attempts"] else {}).items() if v),
-                            "failed_checks_last_attempt": " ".join(k for k, v in last.items() if v)})
+                log.append(
+                    {
+                        "item_id": r["item_id"],
+                        "level": r["level"],
+                        "status": r["status"],
+                        "attempts": len(r["attempts"]),
+                        "failed_checks_first_attempt": " ".join(
+                            k for k, v in (r["attempts"][0]["problems"] if r["attempts"] else {}).items() if v
+                        ),
+                        "failed_checks_last_attempt": " ".join(k for k, v in last.items() if v),
+                    }
+                )
         else:
             versions.extend(t.apply(i) for i in items)
     return versions, failed, log
@@ -77,16 +86,19 @@ def fmt(v) -> str:
     return "-" if v is None else f"{v:.3f}" if isinstance(v, float) else str(v)
 
 
-def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: bool = False,
-        client: LLMClient | None = None) -> Path:
+def run(
+    cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: bool = False, client: LLMClient | None = None
+) -> Path:
     client = client or LLMClient(offline=bool(cfg.get("offline", False)))
     out_dir = out_root / cfg["run_name"]
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "config.yaml").write_text(config_text)
 
     items = registry.build("source", cfg["source"]).items()
-    print(f"  source      {registry.spec_name(cfg['source'])}: {len(items)} runs "
-          f"({sum(i.outcome == 'pass' for i in items)} pass, {sum(i.outcome == 'fail' for i in items)} fail)")
+    print(
+        f"  source      {registry.spec_name(cfg['source'])}: {len(items)} runs "
+        f"({sum(i.outcome == 'pass' for i in items)} pass, {sum(i.outcome == 'fail' for i in items)} fail)"
+    )
     versions, failed, rewrite_rows = transform_all(cfg["transforms"], items)
     if failed:
         versions = [v for v in versions if v.item_id not in failed]
@@ -112,7 +124,9 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
             print(f"  judge       {label} (LLM)")
             calls, cost = judge.estimate(versions)
             if client.cost + cost > cap:
-                print(f"  judge       {label}: skipped, ${client.cost:.2f} spent + ${cost:.2f} estimated > cap ${cap:.2f}")
+                print(
+                    f"  judge       {label}: skipped, ${client.cost:.2f} spent + ${cost:.2f} estimated > cap ${cap:.2f}"
+                )
                 continue
             if not confirm_spend(calls, cost, yes):
                 print(f"  judge       {label}: skipped")
@@ -126,13 +140,27 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
         for it, v in zip(versions, verdicts):
             if v is None:
                 continue
-            rows.append({"item_id": it.item_id, "model": it.model, "domain": it.domain, "task_id": it.task_id,
-                         "trial": it.trial, "pair_id": it.pair_id, "version": it.version, "reward": it.reward,
-                         "outcome": it.outcome, "judge": label, "verdict": v["verdict"],
-                         "details": json.dumps({k: x for k, x in v.items() if k != "verdict"})})
+            rows.append(
+                {
+                    "item_id": it.item_id,
+                    "model": it.model,
+                    "domain": it.domain,
+                    "task_id": it.task_id,
+                    "trial": it.trial,
+                    "pair_id": it.pair_id,
+                    "version": it.version,
+                    "reward": it.reward,
+                    "outcome": it.outcome,
+                    "judge": label,
+                    "verdict": v["verdict"],
+                    "details": json.dumps({k: x for k, x in v.items() if k != "verdict"}),
+                }
+            )
         done = sum(v is not None for v in verdicts)
-        print(f"  judge       {label}: {done} verdicts in {time.time() - t0:.1f}s"
-              + ("" if done == len(versions) else f" (stopped at the ${cap:.2f} cap)"))
+        print(
+            f"  judge       {label}: {done} verdicts in {time.time() - t0:.1f}s"
+            + ("" if done == len(versions) else f" (stopped at the ${cap:.2f} cap)")
+        )
     if client.calls or client.cache_hits:
         print(f"  llm         {client.stats()}")
     print()
@@ -142,15 +170,36 @@ def run(cfg: dict, config_text: str, out_root: Path = report.RESULTS_DIR, yes: b
         m = registry.build("metric", spec)
         groups = sorted({r["judge"] for r in rows}) if m.per_judge else ["-"]
         for j in groups:
-            sub = [r for r in rows if r["judge"] == j] if m.per_judge else \
-                [r for r in rows if r["judge"] == rows[0]["judge"]] if rows else []
+            sub = (
+                [r for r in rows if r["judge"] == j]
+                if m.per_judge
+                else [r for r in rows if r["judge"] == rows[0]["judge"]]
+                if rows
+                else []
+            )
             for res in m.compute(sub):
                 metric_rows.append({"judge": j, **res})
 
     cols = ["judge", "metric", "model", "domain", "version", "value", "n"]
     report.table(cols, [[fmt(r.get(c)) for c in cols] for r in metric_rows])
-    report.write_csv(out_dir / "verdicts.csv", rows, ["item_id", "model", "domain", "task_id", "trial", "pair_id",
-                                                      "version", "reward", "outcome", "judge", "verdict", "details"])
+    report.write_csv(
+        out_dir / "verdicts.csv",
+        rows,
+        [
+            "item_id",
+            "model",
+            "domain",
+            "task_id",
+            "trial",
+            "pair_id",
+            "version",
+            "reward",
+            "outcome",
+            "judge",
+            "verdict",
+            "details",
+        ],
+    )
     report.write_csv(out_dir / "metrics.csv", metric_rows, cols)
     return out_dir
 

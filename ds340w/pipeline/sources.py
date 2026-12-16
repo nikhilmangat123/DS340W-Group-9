@@ -5,6 +5,7 @@ parent's database check: "pass" if the saved reward is 1, else "fail".
 
 Shared infrastructure: the first block of every run_pipeline.py config.
 """
+
 from __future__ import annotations
 
 import json
@@ -37,17 +38,25 @@ class Item:
 
 
 def item_from_run(run: dict, pair_id: str = "") -> Item:
-    return Item(item_id=f"{run['model']}/{run['domain']}/{run['task_id']}/{run['trial']}",
-                model=run["model"], domain=run["domain"], task_id=run["task_id"], trial=run["trial"],
-                reward=run["reward"], traj=run["traj"], pair_id=pair_id)
+    return Item(
+        item_id=f"{run['model']}/{run['domain']}/{run['task_id']}/{run['trial']}",
+        model=run["model"],
+        domain=run["domain"],
+        task_id=run["task_id"],
+        trial=run["trial"],
+        reward=run["reward"],
+        traj=run["traj"],
+        pair_id=pair_id,
+    )
 
 
 @register("source", "saved_runs")
 class SavedRuns:
     """The authors' saved τ-bench runs, optionally filtered."""
 
-    def __init__(self, model: str | None = None, domain: str | None = None,
-                 outcome: str | None = None, limit: int | None = None):
+    def __init__(
+        self, model: str | None = None, domain: str | None = None, outcome: str | None = None, limit: int | None = None
+    ):
         self.model, self.domain, self.outcome, self.limit = model, domain, outcome, limit
 
     def items(self) -> list[Item]:
@@ -65,8 +74,9 @@ class MatchedPairs:
         self.model, self.domain, self.limit = model, domain, limit
 
     def items(self) -> list[Item]:
-        pairs = [p for p in agentic.matched_pairs()
-                 if self.model in (None, p.model) and self.domain in (None, p.domain)]
+        pairs = [
+            p for p in agentic.matched_pairs() if self.model in (None, p.model) and self.domain in (None, p.domain)
+        ]
         out = []
         for p in pairs[: self.limit] if self.limit else pairs:
             for trial in (p.pass_trial, p.fail_trial):
@@ -105,10 +115,14 @@ class ExperimentPairs:
 
         kept, _ = experiment_data.select_pairs()
         pairs = experiment_data.pilot_pairs(kept) if self.subset == "pilot" else kept
-        items = [item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, t), p.pair_id)
-                 for p in pairs for t in (p.pass_trial, p.fail_trial)]
+        items = [
+            item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, t), p.pair_id)
+            for p in pairs
+            for t in (p.pass_trial, p.fail_trial)
+        ]
         if self.keep_from:
             import csv
+
             path = Path(self.keep_from)
             path = path if path.is_absolute() else agentic.REPO_ROOT / path
             judged = {r["item_id"] for r in csv.DictReader(path.open())}

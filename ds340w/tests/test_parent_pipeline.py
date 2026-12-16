@@ -4,6 +4,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_parent_pipeline.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -20,8 +21,9 @@ from ds340w.pipeline import judges, metrics, registry, sources, transforms  # no
 from ds340w.pipeline.llm import LLMClient  # noqa: E402
 
 # two tasks, four trials: one always passes, one passes twice
-TOY = [{"task_id": 0, "trial": t, "reward": 1.0} for t in range(4)] + \
-      [{"task_id": 1, "trial": t, "reward": r} for t, r in enumerate([1.0, 0.0, 1.0, 0.0])]
+TOY = [{"task_id": 0, "trial": t, "reward": 1.0} for t in range(4)] + [
+    {"task_id": 1, "trial": t, "reward": r} for t, r in enumerate([1.0, 0.0, 1.0, 0.0])
+]
 
 
 def need_tau_bench():
@@ -43,6 +45,7 @@ def test_pass_hat_k_toy():
 def test_pass_hat_k_equals_parent_display_metrics():
     need_tau_bench()
     from ds340w.reproduce_leaderboard import parent_pass_hat_k
+
     ours, parent = metrics.pass_hat_k(TOY), parent_pass_hat_k(TOY)
     assert all(abs(ours[k] - parent[k]) < 1e-12 for k in ours)
 
@@ -50,6 +53,7 @@ def test_pass_hat_k_equals_parent_display_metrics():
 def test_replay_reproduces_task_57_rewards():
     need_tau_bench()
     from ds340w import replay_rewards
+
     env = replay_rewards.make_env("retail")
     for trial, saved in ((2, 0.0), (0, 1.0)):
         run = agentic.get_tau_run("gpt-4o", "retail", 57, trial)
@@ -63,7 +67,9 @@ def test_replay_reproduces_task_57_rewards():
 def test_sonnet_dict_arguments_need_our_revision():
     need_tau_bench()
     from tau_bench.agents.tool_calling_agent import message_to_action
+
     from ds340w.replay_rewards import to_action
+
     run = agentic.get_tau_run("claude-3.5-sonnet", "retail", 0, 0)
     msg = next(m for m in run["traj"] if m["role"] == "assistant" and m.get("tool_calls"))
     try:
@@ -74,7 +80,7 @@ def test_sonnet_dict_arguments_need_our_revision():
     action = to_action(msg)
     assert action.name == msg["tool_calls"][0]["function"]["name"]
     assert action.kwargs == msg["tool_calls"][0]["function"]["arguments"]
-    assert isinstance(msg["tool_calls"][0]["function"]["arguments"], dict)   # input left untouched
+    assert isinstance(msg["tool_calls"][0]["function"]["arguments"], dict)  # input left untouched
 
 
 def test_identity_keeps_tool_fingerprint():
@@ -93,6 +99,7 @@ class UnusedCLI:
 
 def test_experiment_blocks_registered():
     from ds340w.pipeline import rewriter  # noqa: F401  (registers the rewriters)
+
     assert {"plain", "paraphrase", "polished"} <= set(registry.names("transform"))
     assert "detection" in registry.names("judge")
     with tempfile.TemporaryDirectory() as d:
@@ -151,6 +158,7 @@ def test_parent_fault_judge_runs_offline_with_a_stub():
 
 
 if "fake_approve_all" not in registry.names("judge"):
+
     @registry.register("judge", "fake_approve_all")
     class FakeApproveAll(judges.Judge):
         def judge(self, item):
@@ -159,17 +167,25 @@ if "fake_approve_all" not in registry.names("judge"):
 
 def test_pipeline_end_to_end_with_fake_judge():
     from ds340w import run_pipeline
-    cfg = {"run_name": "test_fake", "source": {"name": "matched_pairs", "limit": 3},
-           "transforms": ["identity"], "judges": ["fake_approve_all"],
-           "metrics": ["judge_rates", {"name": "pass_hat_k", "ks": [1]}]}
+
+    cfg = {
+        "run_name": "test_fake",
+        "source": {"name": "matched_pairs", "limit": 3},
+        "transforms": ["identity"],
+        "judges": ["fake_approve_all"],
+        "metrics": ["judge_rates", {"name": "pass_hat_k", "ks": [1]}],
+    }
     with tempfile.TemporaryDirectory() as d:
         out = run_pipeline.run(cfg, "run_name: test_fake\n", out_root=Path(d))
         assert (out / "config.yaml").read_text() == "run_name: test_fake\n"
         verdicts = list(csv.DictReader((out / "verdicts.csv").open()))
         assert len(verdicts) == 6 and {v["verdict"] for v in verdicts} == {"pass"}
         assert sorted(v["outcome"] for v in verdicts) == ["fail"] * 3 + ["pass"] * 3
-        got = {(r["judge"], r["metric"]): float(r["value"]) for r in csv.DictReader((out / "metrics.csv").open())
-               if r["value"] != "-"}
+        got = {
+            (r["judge"], r["metric"]): float(r["value"])
+            for r in csv.DictReader((out / "metrics.csv").open())
+            if r["value"] != "-"
+        }
         assert got[("fake_approve_all", "FAR")] == 1.0
         assert got[("fake_approve_all", "TAR")] == 1.0
         assert got[("fake_approve_all", "balanced_accuracy")] == 0.5
@@ -177,14 +193,18 @@ def test_pipeline_end_to_end_with_fake_judge():
 
 if __name__ == "__main__":
     import inspect
+
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
     failed = skipped = 0
     for name, fn in tests:
         try:
-            fn(); print(f"PASS {name}")
+            fn()
+            print(f"PASS {name}")
         except unittest.SkipTest as exc:
-            skipped += 1; print(f"SKIP {name}: {exc}")
+            skipped += 1
+            print(f"SKIP {name}: {exc}")
         except AssertionError as exc:
-            failed += 1; print(f"FAIL {name}: {exc}")
+            failed += 1
+            print(f"FAIL {name}: {exc}")
     print(f"{len(tests) - failed - skipped}/{len(tests)} passed, {skipped} skipped")
     sys.exit(1 if failed else 0)

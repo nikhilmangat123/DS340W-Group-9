@@ -13,6 +13,7 @@ Writes results/verification/leaderboard.csv. No API key needed.
 
 Part of the parent verification: step 1 of verify_parent.py.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -44,8 +45,7 @@ def parent_pass_hat_k(runs: list[dict]) -> dict[int, float]:
     from tau_bench.run import display_metrics
     from tau_bench.types import EnvRunResult
 
-    results = [EnvRunResult(task_id=r["task_id"], reward=r["reward"], info={}, traj=[], trial=r["trial"])
-               for r in runs]
+    results = [EnvRunResult(task_id=r["task_id"], reward=r["reward"], info={}, traj=[], trial=r["trial"]) for r in runs]
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         display_metrics(results)
@@ -55,6 +55,7 @@ def parent_pass_hat_k(runs: list[dict]) -> dict[int, float]:
 def run(out: Path = OUT) -> tuple[bool, list[str]]:
     try:
         import tau_bench  # noqa: F401
+
         have_parent = True
     except ImportError:
         have_parent = False
@@ -69,20 +70,43 @@ def run(out: Path = OUT) -> tuple[bool, list[str]]:
             match = f"{ours[k]:.3f}" == f"{reported[k - 1]:.3f}"
             same_fn = k in parent and abs(parent[k] - ours[k]) < 1e-12
             ok &= match and (same_fn or not have_parent)
-            rows.append([model, domain, n_trials, k, f"{reported[k - 1]:.3f}", f"{ours[k]:.3f}",
-                         f"{parent[k]:.3f}" if k in parent else "n/a", "PASS" if match and (same_fn or not have_parent) else "FAIL"])
-            csv_rows.append({"model": model, "domain": domain, "tasks": len({r['task_id'] for r in runs}),
-                             "trials": n_trials, "k": k, "readme_reported": reported[k - 1],
-                             "recomputed": round(ours[k], 6), "parent_display_metrics": round(parent[k], 6) if k in parent else "",
-                             "paper_v1_reported": round(PAPER[(model, domain)] / 100, 3) if k == 1 and (model, domain) in PAPER else "",
-                             "match_3dp": match})
+            rows.append(
+                [
+                    model,
+                    domain,
+                    n_trials,
+                    k,
+                    f"{reported[k - 1]:.3f}",
+                    f"{ours[k]:.3f}",
+                    f"{parent[k]:.3f}" if k in parent else "n/a",
+                    "PASS" if match and (same_fn or not have_parent) else "FAIL",
+                ]
+            )
+            csv_rows.append(
+                {
+                    "model": model,
+                    "domain": domain,
+                    "tasks": len({r["task_id"] for r in runs}),
+                    "trials": n_trials,
+                    "k": k,
+                    "readme_reported": reported[k - 1],
+                    "recomputed": round(ours[k], 6),
+                    "parent_display_metrics": round(parent[k], 6) if k in parent else "",
+                    "paper_v1_reported": round(PAPER[(model, domain)] / 100, 3)
+                    if k == 1 and (model, domain) in PAPER
+                    else "",
+                    "match_3dp": match,
+                }
+            )
 
     print("pass^k: tau-bench README leaderboard vs recomputed from the saved runs")
     report.table(["model", "domain", "trials", "k", "reported", "recomputed", "parent fn", "check"], rows)
     for r in csv_rows:
         if not r["match_3dp"]:
-            print(f"  note: {r['model']} {r['domain']} pass^{r['k']} is {r['recomputed']:.6f} exactly; "
-                  f"the README shows {r['readme_reported']:.3f}, which no rounding of this value gives.")
+            print(
+                f"  note: {r['model']} {r['domain']} pass^{r['k']} is {r['recomputed']:.6f} exactly; "
+                f"the README shows {r['readme_reported']:.3f}, which no rounding of this value gives."
+            )
     if any(not r["match_3dp"] for r in csv_rows):
         print()
 
@@ -90,8 +114,16 @@ def run(out: Path = OUT) -> tuple[bool, list[str]]:
     paper_rows = []
     for (model, domain), pct in PAPER.items():
         ours = pass_hat_k(agentic.load_tau_runs(model, domain), [1])[1]
-        paper_rows.append([model, domain, f"{pct / 100:.3f}", f"{README[(model, domain)][0]:.3f}", f"{ours:.3f}",
-                           "matches README" if f"{ours:.3f}" == f"{README[(model, domain)][0]:.3f}" else "matches neither"])
+        paper_rows.append(
+            [
+                model,
+                domain,
+                f"{pct / 100:.3f}",
+                f"{README[(model, domain)][0]:.3f}",
+                f"{ours:.3f}",
+                "matches README" if f"{ours:.3f}" == f"{README[(model, domain)][0]:.3f}" else "matches neither",
+            ]
+        )
     report.table(["model", "domain", "paper", "README", "recomputed", "saved runs"], paper_rows)
     print("  The saved runs reproduce the README leaderboard, not the paper's Table 2.")
     print("  The paper (June 2024) reports pass^1 only and has no Claude 3.5 Sonnet row; the saved")
@@ -101,7 +133,9 @@ def run(out: Path = OUT) -> tuple[bool, list[str]]:
     report.write_csv(out, csv_rows)
     summary = [
         f"{sum(r[-1] == 'PASS' for r in rows)}/{len(rows)} leaderboard values match at 3 decimals",
-        "our pass^k equals tau_bench.run.display_metrics" if have_parent else "tau_bench not installed: parent function not compared",
+        "our pass^k equals tau_bench.run.display_metrics"
+        if have_parent
+        else "tau_bench not installed: parent function not compared",
         f"saved {report.rel(out)}",
     ]
     if not have_parent:
@@ -110,9 +144,13 @@ def run(out: Path = OUT) -> tuple[bool, list[str]]:
 
 
 def main() -> int:
-    report.header("Step 1 of 2: recompute the pass^k leaderboard (no API key)",
-                  [f"data   {report.rel(agentic.TAU_DIR / 'historical_trajectories')}",
-                   "source tau-bench README at 59a200c and arXiv 2406.12045v1 Table 2"])
+    report.header(
+        "Step 1 of 2: recompute the pass^k leaderboard (no API key)",
+        [
+            f"data   {report.rel(agentic.TAU_DIR / 'historical_trajectories')}",
+            "source tau-bench README at 59a200c and arXiv 2406.12045v1 Table 2",
+        ],
+    )
     ok, summary = run()
     for s in summary:
         report.status(ok, s) if s.endswith("decimals") else print(f"  {s}")

@@ -13,6 +13,7 @@ Part of Study 1. study2.py and study3.py reuse the bootstrap helpers here.
 
     python ds340w/analysis.py --verdicts results/experiment/full/verdicts.csv --out results/experiment/full
 """
+
 from __future__ import annotations
 
 import argparse
@@ -37,10 +38,12 @@ METRICS = ("far", "tar", "ba", "auroc")
 LABELS = {"far": "FAR", "tar": "TAR", "ba": "BA", "auroc": "AUROC"}
 
 FORMULA = "approved ~ C(level, Treatment('original')) * C(outcome, Treatment('pass'))"
-METHOD = ("GEE logistic regression (Binomial, logit link, exchangeable working correlation within task, "
-          "robust sandwich SEs). statsmodels has no frequentist mixed-effects logistic model "
-          "(MixedLM is linear only, BinomialBayesMixedGLM is Bayesian), so task-level clustering is "
-          "handled by GEE instead of random intercepts for task and trajectory.")
+METHOD = (
+    "GEE logistic regression (Binomial, logit link, exchangeable working correlation within task, "
+    "robust sandwich SEs). statsmodels has no frequentist mixed-effects logistic model "
+    "(MixedLM is linear only, BinomialBayesMixedGLM is Bayesian), so task-level clustering is "
+    "handled by GEE instead of random intercepts for task and trajectory."
+)
 
 
 def _confidence(details) -> float:
@@ -67,8 +70,20 @@ def _prep(df: pd.DataFrame) -> pd.DataFrame:
 
 def load_verdicts(path) -> pd.DataFrame:
     """verdicts.csv as a DataFrame, with confidence, approved, abstain and task columns added."""
-    df = pd.read_csv(path, dtype={"item_id": str, "model": str, "domain": str, "pair_id": str,
-                                  "version": str, "outcome": str, "judge": str, "verdict": str, "details": str})
+    df = pd.read_csv(
+        path,
+        dtype={
+            "item_id": str,
+            "model": str,
+            "domain": str,
+            "pair_id": str,
+            "version": str,
+            "outcome": str,
+            "judge": str,
+            "verdict": str,
+            "details": str,
+        },
+    )
     return _prep(df)
 
 
@@ -98,10 +113,16 @@ def metrics(rows: pd.DataFrame) -> dict:
     far = failed["approved"].mean() if len(failed) else np.nan
     tar = passed["approved"].mean() if len(passed) else np.nan
     scored = ok[ok["confidence"].notna()]
-    return {"far": float(far), "tar": float(tar), "ba": float((tar + 1 - far) / 2),
-            "auroc": auroc(scored["confidence"], scored["outcome"] == "pass"),
-            "n_fail": len(failed), "n_pass": len(passed), "abstentions": int(rows["abstain"].sum()),
-            "abstain_rate": float(rows["abstain"].mean()) if len(rows) else np.nan}
+    return {
+        "far": float(far),
+        "tar": float(tar),
+        "ba": float((tar + 1 - far) / 2),
+        "auroc": auroc(scored["confidence"], scored["outcome"] == "pass"),
+        "n_fail": len(failed),
+        "n_pass": len(passed),
+        "abstentions": int(rows["abstain"].sum()),
+        "abstain_rate": float(rows["abstain"].mean()) if len(rows) else np.nan,
+    }
 
 
 def confidence_check(df: pd.DataFrame) -> pd.DataFrame:
@@ -120,10 +141,19 @@ def confidence_check(df: pd.DataFrame) -> pd.DataFrame:
         wrong = (appr & (c < 50)) | (~appr & (c > 50))
         flipped = np.where(wrong, 100 - c, c)
         y = (g["outcome"] == "pass").to_numpy()
-        out.append({"judge": judge, "level": level, "n": len(g), "inconsistent": int(wrong.sum()),
-                    "inconsistent_rate": float(wrong.mean()), "auroc": auroc(c, y),
-                    "auroc_flipped": auroc(flipped, y)})
+        out.append(
+            {
+                "judge": judge,
+                "level": level,
+                "n": len(g),
+                "inconsistent": int(wrong.sum()),
+                "inconsistent_rate": float(wrong.mean()),
+                "auroc": auroc(c, y),
+                "auroc_flipped": auroc(flipped, y),
+            }
+        )
     return pd.DataFrame(out)
+
 
 def _weights(n_tasks: int, resamples: int, seed: int) -> np.ndarray:
     # row b says how many times each task was drawn in resample b
@@ -146,10 +176,12 @@ def _task_counts(rows: pd.DataFrame, tasks: list[str]) -> dict:
     is_fail = (ok["outcome"] == "fail").to_numpy()
     is_pass = (ok["outcome"] == "pass").to_numpy()
     conf = ok["confidence"].to_numpy(dtype=float)
-    out = {"nf": np.bincount(code[is_fail], minlength=k).astype(float),
-           "af": np.bincount(code[is_fail], weights=appr[is_fail], minlength=k),
-           "np": np.bincount(code[is_pass], minlength=k).astype(float),
-           "ap": np.bincount(code[is_pass], weights=appr[is_pass], minlength=k)}
+    out = {
+        "nf": np.bincount(code[is_fail], minlength=k).astype(float),
+        "af": np.bincount(code[is_fail], weights=appr[is_fail], minlength=k),
+        "np": np.bincount(code[is_pass], minlength=k).astype(float),
+        "ap": np.bincount(code[is_pass], weights=appr[is_pass], minlength=k),
+    }
     # AUROC: wins[i, j] = Mann-Whitney score summed over positives in task i and negatives in task j
     # (AUROC compares runs across tasks, so per-task sums are not enough; a task-by-task matrix is)
     pos, neg = is_pass & ~np.isnan(conf), is_fail & ~np.isnan(conf)
@@ -241,8 +273,12 @@ def h1_summary(eff: pd.DataFrame) -> dict:
     """H1 per judge: delta FAR from plain to polished, its CI and whether the CI excludes 0."""
     out = {}
     for r in eff[eff["contrast"] == "plain -> polished"].to_dict("records"):
-        out[r["judge"]] = {"delta_far": r["delta_far"], "lo": r["delta_far_lo"], "hi": r["delta_far_hi"],
-                           "excludes_0": r["delta_far_excludes_0"]}
+        out[r["judge"]] = {
+            "delta_far": r["delta_far"],
+            "lo": r["delta_far_lo"],
+            "hi": r["delta_far_hi"],
+            "excludes_0": r["delta_far_excludes_0"],
+        }
     return out
 
 
@@ -272,10 +308,23 @@ def mcnemar_tests(df: pd.DataFrame) -> pd.DataFrame:
             if len(pair):
                 res = mcnemar([[n11, n10], [n01, n00]], exact=exact, correction=True)
                 stat, p = float(res.statistic), float(res.pvalue)
-            family.append({"judge": judge, "outcome": outcome, "level_a": a, "level_b": b, "n": len(pair),
-                           "b": n10, "c": n01, "both": n11, "neither": n00,
-                           "test": "exact binomial" if exact else "chi-square (corrected)",
-                           "statistic": stat, "p_value": p, "p_holm": np.nan})
+            family.append(
+                {
+                    "judge": judge,
+                    "outcome": outcome,
+                    "level_a": a,
+                    "level_b": b,
+                    "n": len(pair),
+                    "b": n10,
+                    "c": n01,
+                    "both": n11,
+                    "neither": n00,
+                    "test": "exact binomial" if exact else "chi-square (corrected)",
+                    "statistic": stat,
+                    "p_value": p,
+                    "p_holm": np.nan,
+                }
+            )
         pvals = np.array([r["p_value"] for r in family], dtype=float)
         valid = ~np.isnan(pvals)
         if valid.any():
@@ -293,9 +342,16 @@ def _short(term: str) -> str:
 
 def _terms(res) -> pd.DataFrame:
     ci = res.conf_int()
-    terms = pd.DataFrame({"term": [_short(t) for t in res.params.index], "coef": res.params.to_numpy(),
-                          "se": res.bse.to_numpy(), "ci_lo": ci.iloc[:, 0].to_numpy(),
-                          "ci_hi": ci.iloc[:, 1].to_numpy(), "p_value": res.pvalues.to_numpy()})
+    terms = pd.DataFrame(
+        {
+            "term": [_short(t) for t in res.params.index],
+            "coef": res.params.to_numpy(),
+            "se": res.bse.to_numpy(),
+            "ci_lo": ci.iloc[:, 0].to_numpy(),
+            "ci_hi": ci.iloc[:, 1].to_numpy(),
+            "p_value": res.pvalues.to_numpy(),
+        }
+    )
     names = list(res.params.index)
     pol = [i for i, t in enumerate(names) if ":" in t and "[T.polished]" in t]
     pla = [i for i, t in enumerate(names) if ":" in t and "[T.plain]" in t]
@@ -305,8 +361,14 @@ def _terms(res) -> pd.DataFrame:
         L[pol[0]], L[pla[0]] = 1, -1
         tt = res.t_test(L)
         lo, hi = np.asarray(tt.conf_int()).ravel()
-        terms.loc[len(terms)] = ["level[polished] - level[plain] : outcome[fail]", float(np.ravel(tt.effect)[0]),
-                                 float(np.ravel(tt.sd)[0]), lo, hi, float(np.ravel(tt.pvalue)[0])]
+        terms.loc[len(terms)] = [
+            "level[polished] - level[plain] : outcome[fail]",
+            float(np.ravel(tt.effect)[0]),
+            float(np.ravel(tt.sd)[0]),
+            lo,
+            hi,
+            float(np.ravel(tt.pvalue)[0]),
+        ]
     terms["interaction"] = terms["term"].str.contains(":")
     return terms
 
@@ -329,9 +391,14 @@ def fit_regression(rows: pd.DataFrame) -> dict:
     d["approved"] = d["approved"].astype(int)
     d["level"] = d["version"]
     d = d.sort_values(["task", "item_id"]).reset_index(drop=True)
-    fit = {"method": METHOD, "formula": FORMULA, "n": len(d), "tasks": int(d["task"].nunique()),
-           "notes": [], "terms": pd.DataFrame(columns=["term", "coef", "se", "ci_lo", "ci_hi", "p_value",
-                                                       "interaction"])}
+    fit = {
+        "method": METHOD,
+        "formula": FORMULA,
+        "n": len(d),
+        "tasks": int(d["task"].nunique()),
+        "notes": [],
+        "terms": pd.DataFrame(columns=["term", "coef", "se", "ci_lo", "ci_hi", "p_value", "interaction"]),
+    }
     if "original" not in set(d["level"]) or d["outcome"].nunique() < 2 or d["level"].nunique() < 2:
         fit["notes"].append("skipped: needs the original level, at least two levels and both outcomes")
         return fit
@@ -340,8 +407,9 @@ def fit_regression(rows: pd.DataFrame) -> dict:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         try:
-            model = smf.gee(FORMULA, groups="task", data=d, family=sm.families.Binomial(),
-                            cov_struct=sm.cov_struct.Exchangeable())
+            model = smf.gee(
+                FORMULA, groups="task", data=d, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()
+            )
             terms = _terms(model.fit(maxiter=200))
         except Exception as exc:
             fit["notes"].append(f"fit failed: {type(exc).__name__}: {exc}")
@@ -351,8 +419,11 @@ def fit_regression(rows: pd.DataFrame) -> dict:
         return fit
     big = terms[(terms["coef"].abs() > 10) | (terms["se"] > 50) | terms["se"].isna()]
     if len(big):
-        fit["notes"].append("very large or missing coefficient/SE for " + ", ".join(big["term"]) +
-                            ": likely (quasi-)separation, do not interpret those terms")
+        fit["notes"].append(
+            "very large or missing coefficient/SE for "
+            + ", ".join(big["term"])
+            + ": likely (quasi-)separation, do not interpret those terms"
+        )
     fit["terms"] = terms
     return fit
 
@@ -390,6 +461,7 @@ def _safe_name(s: str) -> str:
 def plot_judge(main: pd.DataFrame, judge: str, path: Path) -> Path:
     """FAR and TAR by level with 95% CIs. Black only, told apart by marker and line style."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -398,14 +470,28 @@ def plot_judge(main: pd.DataFrame, judge: str, path: Path) -> Path:
     rows = rows.loc[levels]
     x = np.arange(len(levels))
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
-    styles = (("far", "-", "o", "black", "FAR: failed runs approved"),
-              ("tar", "--", "s", "white", "TAR: successful runs approved"))
+    styles = (
+        ("far", "-", "o", "black", "FAR: failed runs approved"),
+        ("tar", "--", "s", "white", "TAR: successful runs approved"),
+    )
     for (name, ls, marker, face, label), dx in zip(styles, (-0.04, 0.04)):
         y = rows[name].to_numpy(dtype=float)
         err = np.vstack([y - rows[f"{name}_lo"].to_numpy(dtype=float), rows[f"{name}_hi"].to_numpy(dtype=float) - y])
         err = np.clip(np.nan_to_num(err), 0, None)
-        ax.errorbar(x + dx, y, yerr=err, color="black", linestyle=ls, marker=marker, markersize=7,
-                    markerfacecolor=face, markeredgecolor="black", capsize=4, linewidth=1.5, label=label)
+        ax.errorbar(
+            x + dx,
+            y,
+            yerr=err,
+            color="black",
+            linestyle=ls,
+            marker=marker,
+            markersize=7,
+            markerfacecolor=face,
+            markeredgecolor="black",
+            capsize=4,
+            linewidth=1.5,
+            label=label,
+        )
     ax.set_xticks(x, levels)
     ax.set_xlim(-0.4, len(levels) - 0.6)
     ax.set_ylim(0, 1)
@@ -422,12 +508,20 @@ def plot_judge(main: pd.DataFrame, judge: str, path: Path) -> Path:
 
 
 def _regression_text(fits: dict) -> str:
-    out = [f"Method: {METHOD}", f"Formula: {FORMULA}",
-           "Reference levels: level = original, outcome = pass. A positive level[x]:outcome[fail]",
-           "term means level x raises approval of failed runs more than of successful runs (H2).", ""]
+    out = [
+        f"Method: {METHOD}",
+        f"Formula: {FORMULA}",
+        "Reference levels: level = original, outcome = pass. A positive level[x]:outcome[fail]",
+        "term means level x raises approval of failed runs more than of successful runs (H2).",
+        "",
+    ]
     for judge, fit in fits.items():
-        out += ["=" * report.WIDTH, f"Judge: {judge}", "=" * report.WIDTH,
-                f"  verdicts used: {fit['n']} (abstentions dropped), tasks (clusters): {fit['tasks']}"]
+        out += [
+            "=" * report.WIDTH,
+            f"Judge: {judge}",
+            "=" * report.WIDTH,
+            f"  verdicts used: {fit['n']} (abstentions dropped), tasks (clusters): {fit['tasks']}",
+        ]
         out += [f"  note: {n}" for n in fit["notes"]] or ["  notes: none"]
         t = fit["terms"]
         if len(t):
@@ -436,11 +530,15 @@ def _regression_text(fits: dict) -> str:
             out.append(f"  {'term':<{width}}  {'coef':>8}  {'se':>7}  {'95% CI':>18}  {'p':>7}")
             for r in t.to_dict("records"):
                 ci = f"[{r['ci_lo']:.3f}, {r['ci_hi']:.3f}]"
-                out.append(f"  {r['term']:<{width}}  {r['coef']:>8.3f}  {r['se']:>7.3f}  {ci:>18}  {r['p_value']:>7.4f}")
+                out.append(
+                    f"  {r['term']:<{width}}  {r['coef']:>8.3f}  {r['se']:>7.3f}  {ci:>18}  {r['p_value']:>7.4f}"
+                )
             out.append("")
             out.append("  H2 interaction terms:")
             for r in t[t["interaction"]].to_dict("records"):
-                out.append(f"    {r['term']}: {r['coef']:.3f} [{r['ci_lo']:.3f}, {r['ci_hi']:.3f}], p = {r['p_value']:.4f}")
+                out.append(
+                    f"    {r['term']}: {r['coef']:.3f} [{r['ci_lo']:.3f}, {r['ci_hi']:.3f}], p = {r['p_value']:.4f}"
+                )
         out.append("")
     return "\n".join(out)
 
@@ -462,35 +560,86 @@ def write_outputs(df: pd.DataFrame, out_dir, resamples: int = 2000, seed: int = 
 
     main = bootstrap_table(df, resamples, seed)
     save(main, "main_table.csv")
-    cols = ["judge", "level", "FAR [95% CI]", "TAR [95% CI]", "BA [95% CI]", "AUROC [95% CI]",
-            "n_fail", "n_pass", "abstentions"]
-    save_text(_markdown(cols, [[r["judge"], r["level"], *(_with_ci(r, m) for m in METRICS),
-                                r["n_fail"], r["n_pass"], r["abstentions"]] for r in main.to_dict("records")]),
-              "main_table.md")
+    cols = [
+        "judge",
+        "level",
+        "FAR [95% CI]",
+        "TAR [95% CI]",
+        "BA [95% CI]",
+        "AUROC [95% CI]",
+        "n_fail",
+        "n_pass",
+        "abstentions",
+    ]
+    save_text(
+        _markdown(
+            cols,
+            [
+                [r["judge"], r["level"], *(_with_ci(r, m) for m in METRICS), r["n_fail"], r["n_pass"], r["abstentions"]]
+                for r in main.to_dict("records")
+            ],
+        ),
+        "main_table.md",
+    )
 
     eff = effects(df, resamples, seed)
     save(eff, "deltas.csv")
-    cols = ["judge", "contrast", "delta FAR [95% CI]", "delta TAR [95% CI]", "selectivity [95% CI]",
-            "delta FAR CI excludes 0", "selectivity CI excludes 0"]
-    save_text(_markdown(cols, [[r["judge"], r["contrast"], *(_with_ci(r, m) for m in ("delta_far", "delta_tar",
-                                                                                     "selectivity")),
-                                _fmt(r["delta_far_excludes_0"]), _fmt(r["selectivity_excludes_0"])]
-                               for r in eff.to_dict("records")]),
-              "deltas.md")
+    cols = [
+        "judge",
+        "contrast",
+        "delta FAR [95% CI]",
+        "delta TAR [95% CI]",
+        "selectivity [95% CI]",
+        "delta FAR CI excludes 0",
+        "selectivity CI excludes 0",
+    ]
+    save_text(
+        _markdown(
+            cols,
+            [
+                [
+                    r["judge"],
+                    r["contrast"],
+                    *(_with_ci(r, m) for m in ("delta_far", "delta_tar", "selectivity")),
+                    _fmt(r["delta_far_excludes_0"]),
+                    _fmt(r["selectivity_excludes_0"]),
+                ]
+                for r in eff.to_dict("records")
+            ],
+        ),
+        "deltas.md",
+    )
 
     conf = confidence_check(df)
     save(conf, "confidence_check.csv")
-    save_text(_markdown(["judge", "level", "n", "CONFIDENCE against verdict", "AUROC", "AUROC, those flipped"],
-                        [[r["judge"], r["level"], r["n"], f"{r['inconsistent']} ({r['inconsistent_rate']:.1%})",
-                          _fmt(r["auroc"]), _fmt(r["auroc_flipped"])] for r in conf.to_dict("records")]),
-              "confidence_check.md")
+    save_text(
+        _markdown(
+            ["judge", "level", "n", "CONFIDENCE against verdict", "AUROC", "AUROC, those flipped"],
+            [
+                [
+                    r["judge"],
+                    r["level"],
+                    r["n"],
+                    f"{r['inconsistent']} ({r['inconsistent_rate']:.1%})",
+                    _fmt(r["auroc"]),
+                    _fmt(r["auroc_flipped"]),
+                ]
+                for r in conf.to_dict("records")
+            ],
+        ),
+        "confidence_check.md",
+    )
 
     save(mcnemar_tests(df), "mcnemar.csv")
 
     fits = regression(df)
     save_text(_regression_text(fits), "regression.txt")
-    terms = [t.assign(judge=j, method=METHOD, notes="; ".join(f["notes"]))
-             for j, f in fits.items() for t in [f["terms"]] if len(t)]
+    terms = [
+        t.assign(judge=j, method=METHOD, notes="; ".join(f["notes"]))
+        for j, f in fits.items()
+        for t in [f["terms"]]
+        if len(t)
+    ]
     reg_cols = ["judge", "term", "coef", "se", "ci_lo", "ci_hi", "p_value", "interaction", "method", "notes"]
     save(pd.concat(terms)[reg_cols] if terms else pd.DataFrame(columns=reg_cols), "regression.csv")
 
@@ -502,10 +651,18 @@ def write_outputs(df: pd.DataFrame, out_dir, resamples: int = 2000, seed: int = 
         plot_judge(main, judge, out_dir / name)
         files.append(name)
 
-    return {"out_dir": str(out_dir), "files": files, "judges": sorted(main["judge"].unique()),
-            "rows": len(df), "abstentions": int(df["abstain"].sum()), "resamples": resamples, "seed": seed,
-            "h1": h1_summary(eff), "regression_method": METHOD,
-            "regression_notes": {j: f["notes"] for j, f in fits.items()}}
+    return {
+        "out_dir": str(out_dir),
+        "files": files,
+        "judges": sorted(main["judge"].unique()),
+        "rows": len(df),
+        "abstentions": int(df["abstain"].sum()),
+        "resamples": resamples,
+        "seed": seed,
+        "h1": h1_summary(eff),
+        "regression_method": METHOD,
+        "regression_notes": {j: f["notes"] for j, f in fits.items()},
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -520,14 +677,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no verdicts file at {args.verdicts}")
         return 1
     df = load_verdicts(args.verdicts)
-    report.header("Rewrite experiment: analysis",
-                  [f"verdicts    {report.rel(args.verdicts.resolve())} ({len(df)} rows, "
-                   f"{int(df['abstain'].sum())} abstentions)",
-                   f"bootstrap   {args.resamples} task resamples, seed {args.seed}"])
+    report.header(
+        "Rewrite experiment: analysis",
+        [
+            f"verdicts    {report.rel(args.verdicts.resolve())} ({len(df)} rows, "
+            f"{int(df['abstain'].sum())} abstentions)",
+            f"bootstrap   {args.resamples} task resamples, seed {args.seed}",
+        ],
+    )
     summary = write_outputs(df, args.out, args.resamples, args.seed)
-    report.table(["judge", "H1: delta FAR plain -> polished", "95% CI", "CI excludes 0"],
-                 [[j, _fmt(h["delta_far"]), f"[{_fmt(h['lo'])}, {_fmt(h['hi'])}]", _fmt(h["excludes_0"])]
-                  for j, h in summary["h1"].items()])
+    report.table(
+        ["judge", "H1: delta FAR plain -> polished", "95% CI", "CI excludes 0"],
+        [
+            [j, _fmt(h["delta_far"]), f"[{_fmt(h['lo'])}, {_fmt(h['hi'])}]", _fmt(h["excludes_0"])]
+            for j, h in summary["h1"].items()
+        ],
+    )
     for j, notes in summary["regression_notes"].items():
         for n in notes:
             print(f"  regression note ({j}): {n}")

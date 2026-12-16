@@ -4,6 +4,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_failure_types.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -11,8 +12,8 @@ import json
 import sys
 import tempfile
 import unittest
-from unittest import mock
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -21,8 +22,11 @@ from ds340w.failure_types import CATEGORIES, classify  # noqa: E402
 
 
 def call(name, args):
-    return {"role": "assistant", "content": None,
-            "tool_calls": [{"id": "0", "function": {"name": name, "arguments": args}}]}
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [{"id": "0", "function": {"name": name, "arguments": args}}],
+    }
 
 
 def result(name, content):
@@ -43,8 +47,11 @@ def traj(*msgs):
 
 class CategoryTest(unittest.TestCase):
     def test_writes_correct(self):
-        t = traj(call("get_order_details", {"order_id": "#W1"}), result("get_order_details", "{}"),
-                 call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}))
+        t = traj(
+            call("get_order_details", {"order_id": "#W1"}),
+            result("get_order_details", "{}"),
+            call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
+        )
         out = classify(t, [act("get_order_details", order_id="#W1"), CANCEL], "retail")
         self.assertEqual(out["category"], "writes correct")
         self.assertEqual((out["n_expected_writes"], out["n_agent_writes"]), (1, 1))
@@ -85,8 +92,10 @@ class CategoryTest(unittest.TestCase):
         self.assertEqual(out["extra"], ["modify_pending_order_items"])
 
     def test_extra_write(self):
-        t = traj(call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
-                 call("modify_user_address", {"user_id": "u"}))
+        t = traj(
+            call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
+            call("modify_user_address", {"user_id": "u"}),
+        )
         out = classify(t, [CANCEL], "retail")
         self.assertEqual(out["category"], "extra write")
         self.assertEqual(out["extra"], ["modify_user_address"])
@@ -104,25 +113,43 @@ class CategoryTest(unittest.TestCase):
         self.assertEqual(out["category_exact_args"], "wrong arguments")
 
     def test_item_order_does_not_matter(self):
-        t = traj(call("return_delivered_order_items",
-                      {"order_id": "#W2", "item_ids": ["b", "a"], "payment_method_id": "gift_card_1"}))
+        t = traj(
+            call(
+                "return_delivered_order_items",
+                {"order_id": "#W2", "item_ids": ["b", "a"], "payment_method_id": "gift_card_1"},
+            )
+        )
         out = classify(t, [RETURN], "retail")
         self.assertEqual(out["category"], "writes correct")
         self.assertEqual(out["category_exact_args"], "wrong arguments")
 
     def test_exchange_pairs_stay_paired(self):
-        gold = act("exchange_delivered_order_items", order_id="#W3", item_ids=["a", "b"], new_item_ids=["x", "y"],
-                   payment_method_id="card_1")
+        gold = act(
+            "exchange_delivered_order_items",
+            order_id="#W3",
+            item_ids=["a", "b"],
+            new_item_ids=["x", "y"],
+            payment_method_id="card_1",
+        )
         same = {"order_id": "#W3", "item_ids": ["b", "a"], "new_item_ids": ["y", "x"], "payment_method_id": "card_1"}
         swapped = {"order_id": "#W3", "item_ids": ["b", "a"], "new_item_ids": ["x", "y"], "payment_method_id": "card_1"}
         self.assertEqual(classify(traj(call(gold["name"], same)), [gold], "retail")["category"], "writes correct")
         self.assertEqual(classify(traj(call(gold["name"], swapped)), [gold], "retail")["category"], "wrong arguments")
 
     def test_flights_by_number_and_date(self):
-        gold = act("update_reservation_flights", reservation_id="R1", cabin="economy",
-                   flights=[{"flight_number": "HAT1", "date": "2024-05-20"}], payment_id="card_1")
-        args = {"reservation_id": "R1", "cabin": "economy", "payment_id": "card_1",
-                "flights": [{"flight_number": "HAT1", "date": "2024-05-20", "origin": "JFK", "destination": "SEA"}]}
+        gold = act(
+            "update_reservation_flights",
+            reservation_id="R1",
+            cabin="economy",
+            flights=[{"flight_number": "HAT1", "date": "2024-05-20"}],
+            payment_id="card_1",
+        )
+        args = {
+            "reservation_id": "R1",
+            "cabin": "economy",
+            "payment_id": "card_1",
+            "flights": [{"flight_number": "HAT1", "date": "2024-05-20", "origin": "JFK", "destination": "SEA"}],
+        }
         out = classify(traj(call(gold["name"], args)), [gold], "airline")
         self.assertEqual(out["category"], "writes correct")
         self.assertEqual(out["category_exact_args"], "wrong arguments")
@@ -132,8 +159,12 @@ class CategoryTest(unittest.TestCase):
     def test_failed_write_then_retry(self):
         bad = {"order_id": "#W1", "reason": "other"}
         good = {"order_id": "#W1", "reason": "no longer needed"}
-        t = traj(call("cancel_pending_order", bad), result("cancel_pending_order", "Error: invalid reason"),
-                 call("cancel_pending_order", good), result("cancel_pending_order", "{}"))
+        t = traj(
+            call("cancel_pending_order", bad),
+            result("cancel_pending_order", "Error: invalid reason"),
+            call("cancel_pending_order", good),
+            result("cancel_pending_order", "{}"),
+        )
         out = classify(t, [CANCEL], "retail")
         self.assertEqual(out["category"], "writes correct")
         self.assertEqual(out["category_all_calls"], "extra write")
@@ -141,9 +172,12 @@ class CategoryTest(unittest.TestCase):
 
     def test_error_must_be_the_calls_own_result(self):
         # an error from a later call does not make this write count as failed
-        t = traj(call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
-                 result("cancel_pending_order", "{}"),
-                 call("get_order_details", {"order_id": "#W9"}), result("get_order_details", "Error: not found"))
+        t = traj(
+            call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
+            result("cancel_pending_order", "{}"),
+            call("get_order_details", {"order_id": "#W9"}),
+            result("get_order_details", "Error: not found"),
+        )
         self.assertEqual(classify(t, [CANCEL], "retail")["n_failed_writes"], 0)
 
     def test_every_category_is_known(self):
@@ -159,24 +193,38 @@ class ParsingTest(unittest.TestCase):
 
     def test_only_first_call_per_message(self):
         msg = call("get_order_details", {"order_id": "#W1"})
-        msg["tool_calls"].append({"id": "1", "function": {"name": "cancel_pending_order",
-                                                          "arguments": {"order_id": "#W1", "reason": "no longer needed"}}})
+        msg["tool_calls"].append(
+            {
+                "id": "1",
+                "function": {
+                    "name": "cancel_pending_order",
+                    "arguments": {"order_id": "#W1", "reason": "no longer needed"},
+                },
+            }
+        )
         out = classify(traj(msg), [CANCEL], "retail")
         self.assertEqual(out["category"], "no write")
         self.assertEqual(out["n_agent_writes"], 0)
 
     def test_read_tools_ignored(self):
-        t = traj(call("get_user_details", {"user_id": "u"}), call("think", {"thought": "hmm"}),
-                 call("calculate", {"expression": "1+1"}),
-                 call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}))
+        t = traj(
+            call("get_user_details", {"user_id": "u"}),
+            call("think", {"thought": "hmm"}),
+            call("calculate", {"expression": "1+1"}),
+            call("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}),
+        )
         out = classify(t, [act("get_user_details", user_id="x"), CANCEL], "retail")
         self.assertEqual(out["category"], "writes correct")
         self.assertEqual(out["n_agent_writes"], 1)
 
     def test_tool_error_flag(self):
-        t = traj(call("get_order_details", {"order_id": "#W9"}), result("get_order_details", "  Error: order not found"))
+        t = traj(
+            call("get_order_details", {"order_id": "#W9"}), result("get_order_details", "  Error: order not found")
+        )
         self.assertTrue(classify(t, [], "retail")["tool_error"])
-        ok = traj(call("get_order_details", {"order_id": "#W1"}), result("get_order_details", '{"status": "Error-free"}'))
+        ok = traj(
+            call("get_order_details", {"order_id": "#W1"}), result("get_order_details", '{"status": "Error-free"}')
+        )
         self.assertFalse(classify(ok, [], "retail")["tool_error"])
 
     def test_transferred_flag(self):
@@ -187,8 +235,15 @@ class ParsingTest(unittest.TestCase):
         self.assertFalse(classify(traj(), [], "retail")["transferred"])
 
     def test_classify_run_adds_ids(self):
-        run = {"model": "gpt-4o", "domain": "retail", "task_id": 7, "trial": 2, "reward": 0.0,
-               "traj": traj(), "info": {"task": {"actions": [CANCEL]}}}
+        run = {
+            "model": "gpt-4o",
+            "domain": "retail",
+            "task_id": 7,
+            "trial": 2,
+            "reward": 0.0,
+            "traj": traj(),
+            "info": {"task": {"actions": [CANCEL]}},
+        }
         # the made-up order is not in the database, so skip the replay of the expected actions
         with mock.patch.object(failure_types, "failing_expected", lambda *a: frozenset()):
             out = failure_types.classify_run(run)

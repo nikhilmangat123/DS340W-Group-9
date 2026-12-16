@@ -10,6 +10,7 @@ the training fold only.
 
     python ds340w/detector.py --models tfidf embed
 """
+
 from __future__ import annotations
 
 import argparse
@@ -55,8 +56,17 @@ def view_text(traj: list[dict], view: str) -> str:
 def load_runs() -> pd.DataFrame:
     rows = []
     for r in agentic.load_tau_runs():
-        rows.append({"item_id": run_id(r), "model": r["model"], "domain": r["domain"], "task_id": r["task_id"],
-                     "trial": r["trial"], "y": int(r["reward"] == 1), "group": f"{r['domain']}/{r['task_id']}"})
+        rows.append(
+            {
+                "item_id": run_id(r),
+                "model": r["model"],
+                "domain": r["domain"],
+                "task_id": r["task_id"],
+                "trial": r["trial"],
+                "y": int(r["reward"] == 1),
+                "group": f"{r['domain']}/{r['task_id']}",
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -79,8 +89,10 @@ def leakage(run: dict, texts: dict) -> list[str]:
 # cross-validation
 # --------------------------------------------------------------------------
 
+
 def outer_folds(groups) -> list[tuple[np.ndarray, np.ndarray]]:
     from sklearn.model_selection import GroupKFold
+
     # a group is domain/task_id, so every trial of a task, from both agent models, lands in one fold;
     # GroupKFold does not shuffle, so the folds are the same on every run
     idx = np.arange(len(groups))
@@ -152,14 +164,23 @@ def cross_validate(kind: str, X, y, groups) -> pd.DataFrame:
     for k, (train_idx, test_idx) in enumerate(outer_folds(groups)):
         res = fit_predict(kind, X, y, groups, train_idx, test_idx)
         for i, s in zip(test_idx, res["scores"]):
-            rows.append({"row": i, "fold": k, "score": float(s), "decision": "pass" if s >= res["threshold"] else "fail",
-                         "C": res["C"], "threshold": res["threshold"]})
+            rows.append(
+                {
+                    "row": i,
+                    "fold": k,
+                    "score": float(s),
+                    "decision": "pass" if s >= res["threshold"] else "fail",
+                    "C": res["C"],
+                    "threshold": res["threshold"],
+                }
+            )
     return pd.DataFrame(rows).sort_values("row").reset_index(drop=True)
 
 
 # --------------------------------------------------------------------------
 # features for model B
 # --------------------------------------------------------------------------
+
 
 def embed(texts: list[str], view: str) -> np.ndarray:
     """Mean of the chunk embeddings of each text; chunks fill the model's token limit. Cached on disk."""
@@ -171,12 +192,12 @@ def embed(texts: list[str], view: str) -> np.ndarray:
 
     m = SentenceTransformer(EMBED_MODEL, device="cpu")
     tok = m.tokenizer
-    size = m.max_seq_length - 2   # room for the start and end tokens
+    size = m.max_seq_length - 2  # room for the start and end tokens
     chunks, owner = [], []
     for i, t in enumerate(texts):
         ids = tok(t or "(no text)", add_special_tokens=False)["input_ids"]
         for j in range(0, max(len(ids), 1), size):
-            chunks.append(tok.decode(ids[j:j + size]))
+            chunks.append(tok.decode(ids[j : j + size]))
             owner.append(i)
     vecs = m.encode(chunks, batch_size=64, show_progress_bar=False, convert_to_numpy=True)
     owner = np.array(owner)
@@ -190,6 +211,7 @@ def embed(texts: list[str], view: str) -> np.ndarray:
 # what model A uses
 # --------------------------------------------------------------------------
 
+
 def top_ngrams(texts, y, groups, keep, n: int = 25) -> pd.DataFrame:
     """Model A refit on the runs in keep (everything but the evaluation runs); the strongest n-grams each way."""
     idx = np.flatnonzero(keep)
@@ -198,10 +220,14 @@ def top_ngrams(texts, y, groups, keep, n: int = 25) -> pd.DataFrame:
     vocab = pipe[0].get_feature_names_out()
     coef = pipe[-1].coef_[0]
     order = np.argsort(coef)
-    rows = [{"direction": "success", "rank": r + 1, "ngram": vocab[i], "weight": float(coef[i])}
-            for r, i in enumerate(order[::-1][:n])]
-    rows += [{"direction": "failure", "rank": r + 1, "ngram": vocab[i], "weight": float(coef[i])}
-             for r, i in enumerate(order[:n])]
+    rows = [
+        {"direction": "success", "rank": r + 1, "ngram": vocab[i], "weight": float(coef[i])}
+        for r, i in enumerate(order[::-1][:n])
+    ]
+    rows += [
+        {"direction": "failure", "rank": r + 1, "ngram": vocab[i], "weight": float(coef[i])}
+        for r, i in enumerate(order[:n])
+    ]
     return pd.DataFrame(rows).assign(C=C)
 
 
@@ -221,9 +247,13 @@ def main(argv=None) -> int:
     meta = load_runs()
     texts = {v: np.array([view_text(r["traj"], v) for r in runs], dtype=object) for v in VIEWS}
     problems = [p for i, r in enumerate(runs) for p in leakage(r, {v: texts[v][i] for v in VIEWS})]
-    report.header("Study 3: trained detectors", [f"{len(runs)} runs, {meta['y'].sum()} successes, "
-                                                 f"{meta['group'].nunique()} tasks",
-                                                 f"leakage check: {len(problems)} problems"])
+    report.header(
+        "Study 3: trained detectors",
+        [
+            f"{len(runs)} runs, {meta['y'].sum()} successes, {meta['group'].nunique()} tasks",
+            f"leakage check: {len(problems)} problems",
+        ],
+    )
     if problems:
         for p in problems[:20]:
             print("  " + p)
@@ -237,10 +267,23 @@ def main(argv=None) -> int:
             t_feat = time.time() - t0
             cv = cross_validate(kind, X, y, groups)
             took = time.time() - t0
-            timing.append({"model": MODELS[kind], "view": view, "features_s": round(t_feat, 1), "total_s": round(took, 1)})
-            preds.append(meta.iloc[cv["row"]].reset_index(drop=True).drop(columns="group")
-                         .assign(detector=MODELS[kind], view=view, score=cv["score"], decision=cv["decision"],
-                                 fold=cv["fold"], C=cv["C"], threshold=cv["threshold"]))
+            timing.append(
+                {"model": MODELS[kind], "view": view, "features_s": round(t_feat, 1), "total_s": round(took, 1)}
+            )
+            preds.append(
+                meta.iloc[cv["row"]]
+                .reset_index(drop=True)
+                .drop(columns="group")
+                .assign(
+                    detector=MODELS[kind],
+                    view=view,
+                    score=cv["score"],
+                    decision=cv["decision"],
+                    fold=cv["fold"],
+                    C=cv["C"],
+                    threshold=cv["threshold"],
+                )
+            )
             print(f"  {MODELS[kind]:<12} {view:<10} {took:6.1f}s  C per fold {sorted(cv.groupby('fold')['C'].first())}")
     old = args.out / "predictions.csv"
     keep = pd.read_csv(old) if old.exists() else pd.DataFrame()

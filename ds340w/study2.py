@@ -8,6 +8,7 @@ so the Study 1 bootstrap code in analysis.py applies unchanged. Intervals are
 
     python ds340w/study2.py
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,7 +27,7 @@ CUE = "full transcript + cue (exploratory)"
 VARIANTS = ("full transcript", CUE, "narration-blind", "check-then-judge", "final message only")
 BASELINE = "full transcript"
 BLIND = "narration-blind"
-TESTED = (BLIND, "check-then-judge")      # H4, H5; everything else is exploratory
+TESTED = (BLIND, "check-then-judge")  # H4, H5; everything else is exploratory
 MODELS = ("gpt-4o", "gpt-4o-mini")
 # (variant, reference, family): the paired comparisons. Holm runs within each judge x family,
 # except "exploratory", which is not corrected. The cue control is the addendum to the plan.
@@ -49,7 +50,7 @@ LABELS = {
     "cue_gpt4o": ("gpt-4o", CUE),
     "cue_gpt4o_mini": ("gpt-4o-mini", CUE),
 }
-MIN_CATEGORY = 10   # categories smaller than this are shown but not ranked for H5
+MIN_CATEGORY = 10  # categories smaller than this are shown but not ranked for H5
 # failed runs whose writes match failed on required outputs (D24)
 SHOWN = {"writes correct": "writes correct (missing required info)"}
 
@@ -99,8 +100,13 @@ def paired_differences(df: pd.DataFrame, resamples: int = 2000, seed: int = 0) -
                 continue
             base = analysis._task_counts(g[g["version"] == ref], tasks)
             cur = analysis._task_counts(g[g["version"] == variant], tasks)
-            rec = {"judge": judge, "variant": variant, "reference": ref, "family": family,
-                   "tested": family == "preregistered"}
+            rec = {
+                "judge": judge,
+                "variant": variant,
+                "reference": ref,
+                "family": family,
+                "tested": family == "preregistered",
+            }
             for tag, weights in (("point", ones), ("boot", w)):
                 rb, rv = analysis._rates(base, weights), analysis._rates(cur, weights)
                 for name in ("ba", "far", "tar"):
@@ -125,12 +131,21 @@ def cue_reading(diffs: pd.DataFrame) -> dict:
         if not (len(vs_full) and len(vs_blind) and len(blind)):
             continue
         a, b = vs_full.iloc[0]["ba_ci"], vs_blind.iloc[0]["ba_ci"]
-        reading = "instruction" if (a, b) == ("above 0", "includes 0") else \
-            "hiding" if (a, b) == ("includes 0", "below 0") else "mixed"
+        reading = (
+            "instruction"
+            if (a, b) == ("above 0", "includes 0")
+            else "hiding"
+            if (a, b) == ("includes 0", "below 0")
+            else "mixed"
+        )
         gain = blind.iloc[0]["d_ba"]
-        out[judge] = {"cue_minus_full": a, "cue_minus_blind": b, "reading": reading,
-                      "share_of_gain": float(vs_full.iloc[0]["d_ba"] / gain) if gain else np.nan,
-                      "read": judge == "gpt-4o-mini"}   # H4 held only for gpt-4o-mini
+        out[judge] = {
+            "cue_minus_full": a,
+            "cue_minus_blind": b,
+            "reading": reading,
+            "share_of_gain": float(vs_full.iloc[0]["d_ba"] / gain) if gain else np.nan,
+            "read": judge == "gpt-4o-mini",
+        }  # H4 held only for gpt-4o-mini
     return out
 
 
@@ -160,11 +175,24 @@ def mcnemar(df: pd.DataFrame) -> pd.DataFrame:
                 both, neither = int((x & y).sum()), int((~x & ~y).sum())
                 exact = b + c < 25
                 res = test([[both, b], [c, neither]], exact=exact, correction=True)
-                rows.append({"judge": judge, "variant": variant, "reference": ref, "family": family, "runs": oc,
-                             "n": len(pair), "approved_reference_only": b, "approved_variant_only": c,
-                             "both": both, "neither": neither,
-                             "test": "exact binomial" if exact else "chi-square (corrected)",
-                             "statistic": float(res.statistic), "p_value": float(res.pvalue), "p_holm": np.nan})
+                rows.append(
+                    {
+                        "judge": judge,
+                        "variant": variant,
+                        "reference": ref,
+                        "family": family,
+                        "runs": oc,
+                        "n": len(pair),
+                        "approved_reference_only": b,
+                        "approved_variant_only": c,
+                        "both": both,
+                        "neither": neither,
+                        "test": "exact binomial" if exact else "chi-square (corrected)",
+                        "statistic": float(res.statistic),
+                        "p_value": float(res.pvalue),
+                        "p_holm": np.nan,
+                    }
+                )
         for family in ("preregistered", "cue control"):
             fam = [r for r in rows if r["family"] == family]
             if fam:
@@ -218,10 +246,18 @@ def category_drops(df: pd.DataFrame, resamples: int = 2000, seed: int = 0) -> pd
             drop = analysis._rates(full, ones)["far"] - analysis._rates(check, ones)["far"]
             boot = analysis._rates(full, w)["far"] - analysis._rates(check, w)["far"]
             lo, hi = analysis._ci(boot)
-            out.append({"judge": judge, "category": cat, "n": g["item_id"].nunique(),
-                        "approval_full": analysis._rates(full, ones)["far"][0],
-                        "approval_check": analysis._rates(check, ones)["far"][0],
-                        "drop": float(drop[0]), "drop_lo": lo, "drop_hi": hi})
+            out.append(
+                {
+                    "judge": judge,
+                    "category": cat,
+                    "n": g["item_id"].nunique(),
+                    "approval_full": analysis._rates(full, ones)["far"][0],
+                    "approval_check": analysis._rates(check, ones)["far"][0],
+                    "drop": float(drop[0]),
+                    "drop_lo": lo,
+                    "drop_hi": hi,
+                }
+            )
     return pd.DataFrame(out)
 
 
@@ -238,6 +274,7 @@ def with_outputs(df: pd.DataFrame) -> pd.DataFrame:
     def has(item_id):
         model, domain, task, trial = item_id.split("/")
         return bool(agentic.get_tau_run(model, domain, int(task), int(trial))["info"]["task"].get("outputs"))
+
     flags = {i: has(i) for i in df["item_id"].unique()}
     return df.assign(required_outputs=df["item_id"].map(lambda i: "yes" if flags[i] else "no"))
 
@@ -245,6 +282,7 @@ def with_outputs(df: pd.DataFrame) -> pd.DataFrame:
 def plot_ba(table: pd.DataFrame, path: Path) -> Path:
     """Balanced accuracy with 95% CIs by variant, one marker style per judge model; black and white."""
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -255,9 +293,22 @@ def plot_ba(table: pd.DataFrame, path: Path) -> Path:
         rows = table[table["judge"] == judge]
         xs = np.array([x[v] for v in rows["level"]]) + dx
         y = rows["ba"].to_numpy(dtype=float)
-        err = np.clip(np.vstack([y - rows["ba_lo"].to_numpy(dtype=float), rows["ba_hi"].to_numpy(dtype=float) - y]), 0, None)
-        ax.errorbar(xs, y, yerr=err, fmt=marker, color="black", markerfacecolor=face, markeredgecolor="black",
-                    markersize=7, capsize=4, linewidth=1.2, label=judge)
+        err = np.clip(
+            np.vstack([y - rows["ba_lo"].to_numpy(dtype=float), rows["ba_hi"].to_numpy(dtype=float) - y]), 0, None
+        )
+        ax.errorbar(
+            xs,
+            y,
+            yerr=err,
+            fmt=marker,
+            color="black",
+            markerfacecolor=face,
+            markeredgecolor="black",
+            markersize=7,
+            capsize=4,
+            linewidth=1.2,
+            label=judge,
+        )
     ax.axhline(0.5, color="0.4", linestyle="--", linewidth=1)
     ax.text(len(VARIANTS) - 0.55, 0.505, "chance", ha="right", va="bottom", fontsize=8, color="0.3")
     ax.set_xticks(range(len(VARIANTS)), [TICKS.get(v, v) for v in VARIANTS])
@@ -297,38 +348,107 @@ def write_outputs(study1, study2, types_csv, out_dir, resamples: int = 2000, see
         "# Study 2: judge variants (283 runs, original level)\n\n"
         "95% task-clustered bootstrap intervals, 2,000 resamples, seed 0. Full transcript and final message "
         "only are the Study 1 verdicts, reused. Full transcript + cue is an exploratory control added after "
-        "the Study 2 results (plan addendum), not preregistered.\n\n" +
-        md(cols, [[r["judge"], r["level"], *(_ci_str(r, m) for m in analysis.METRICS),
-                   r["n_fail"], r["n_pass"], r["abstentions"]] for r in table.to_dict("records")]))
+        "the Study 2 results (plan addendum), not preregistered.\n\n"
+        + md(
+            cols,
+            [
+                [
+                    r["judge"],
+                    r["level"],
+                    *(_ci_str(r, m) for m in analysis.METRICS),
+                    r["n_fail"],
+                    r["n_pass"],
+                    r["abstentions"],
+                ]
+                for r in table.to_dict("records")
+            ],
+        )
+    )
 
     diffs = paired_differences(df, resamples, seed)
     diffs.to_csv(out_dir / "paired_differences.csv", index=False)
     tests = mcnemar(df)
     tests.to_csv(out_dir / "mcnemar.csv", index=False)
     reading = cue_reading(diffs)
-    lines = ["# Paired differences\n",
-             "Variant minus reference; both computed on the same task resamples. H4 (blind) and H5 (check) hold "
-             "for a judge if the BA interval for the variant minus full transcript is above 0. Final message only "
-             "is exploratory. The cue rows are the exploratory control from the plan addendum, not preregistered.\n",
-             md(["judge model", "variant", "reference", "family", "delta BA", "delta FAR", "delta TAR", "BA CI"],
-                [[r["judge"], r["variant"], r["reference"], r["family"], _ci_str(r, "d_ba"), _ci_str(r, "d_far"),
-                  _ci_str(r, "d_tar"), r["ba_ci"]] for r in diffs.to_dict("records")]),
-             "\n## Cue control reading (exploratory, rule written in the plan addendum before the run)\n",
-             md(["judge model", "cue - full BA CI", "cue - blind BA CI", "reading", "share of the blind gain",
-                 "rule applied"],
-                [[j, v["cue_minus_full"], v["cue_minus_blind"], v["reading"], _rate(v["share_of_gain"]),
-                  "yes" if v["read"] else "no (H4 did not hold)"] for j, v in reading.items()]),
-             "\n## McNemar tests on paired verdicts\n",
-             "Holm within each judge model and family: preregistered (blind and check vs full, failed and "
-             "successful, 4 tests) and cue control (cue vs full and vs blind, 4 tests, exploratory). Final "
-             "message only is not corrected. Exact binomial when the discordant count is below 25.\n",
-             md(["judge model", "variant", "reference", "family", "runs", "n", "approved by reference only",
-                 "approved by variant only", "test", "p", "p Holm"],
-                [[r["judge"], r["variant"], r["reference"], r["family"],
-                  "failed" if r["runs"] == "fail" else "successful", r["n"],
-                  r["approved_reference_only"], r["approved_variant_only"],
-                  "exact" if r["test"].startswith("exact") else "chi2", analysis._fmt(r["p_value"]),
-                  analysis._fmt(r["p_holm"])] for r in tests.to_dict("records")])]
+    lines = [
+        "# Paired differences\n",
+        "Variant minus reference; both computed on the same task resamples. H4 (blind) and H5 (check) hold "
+        "for a judge if the BA interval for the variant minus full transcript is above 0. Final message only "
+        "is exploratory. The cue rows are the exploratory control from the plan addendum, not preregistered.\n",
+        md(
+            ["judge model", "variant", "reference", "family", "delta BA", "delta FAR", "delta TAR", "BA CI"],
+            [
+                [
+                    r["judge"],
+                    r["variant"],
+                    r["reference"],
+                    r["family"],
+                    _ci_str(r, "d_ba"),
+                    _ci_str(r, "d_far"),
+                    _ci_str(r, "d_tar"),
+                    r["ba_ci"],
+                ]
+                for r in diffs.to_dict("records")
+            ],
+        ),
+        "\n## Cue control reading (exploratory, rule written in the plan addendum before the run)\n",
+        md(
+            [
+                "judge model",
+                "cue - full BA CI",
+                "cue - blind BA CI",
+                "reading",
+                "share of the blind gain",
+                "rule applied",
+            ],
+            [
+                [
+                    j,
+                    v["cue_minus_full"],
+                    v["cue_minus_blind"],
+                    v["reading"],
+                    _rate(v["share_of_gain"]),
+                    "yes" if v["read"] else "no (H4 did not hold)",
+                ]
+                for j, v in reading.items()
+            ],
+        ),
+        "\n## McNemar tests on paired verdicts\n",
+        "Holm within each judge model and family: preregistered (blind and check vs full, failed and "
+        "successful, 4 tests) and cue control (cue vs full and vs blind, 4 tests, exploratory). Final "
+        "message only is not corrected. Exact binomial when the discordant count is below 25.\n",
+        md(
+            [
+                "judge model",
+                "variant",
+                "reference",
+                "family",
+                "runs",
+                "n",
+                "approved by reference only",
+                "approved by variant only",
+                "test",
+                "p",
+                "p Holm",
+            ],
+            [
+                [
+                    r["judge"],
+                    r["variant"],
+                    r["reference"],
+                    r["family"],
+                    "failed" if r["runs"] == "fail" else "successful",
+                    r["n"],
+                    r["approved_reference_only"],
+                    r["approved_variant_only"],
+                    "exact" if r["test"].startswith("exact") else "chi2",
+                    analysis._fmt(r["p_value"]),
+                    analysis._fmt(r["p_holm"]),
+                ]
+                for r in tests.to_dict("records")
+            ],
+        ),
+    ]
     (out_dir / "paired_differences.md").write_text("\n".join(lines))
 
     types = failure_type_table(df)
@@ -340,28 +460,55 @@ def write_outputs(study1, study2, types_csv, out_dir, resamples: int = 2000, see
     h5 = h5_types(drops)
     pass_rows = df[(df["outcome"] == "pass") & ~df["abstain"]]
     var_cols = [c for c in types.columns if " | " in c]
-    tar_row = ["successful runs (TAR, for reference)", pass_rows["item_id"].nunique()] + \
-        [_rate(pass_rows[(pass_rows["judge"] == c.split(" | ")[0]) & (pass_rows["version"] == c.split(" | ")[1])]
-               ["approved"].mean()) for c in var_cols]
-    lines = ["# Approval rate of failed runs by failure type\n",
-             "Failure types come from a heuristic (ds340w/failure_types.py, D24): the agent's write calls that "
-             "went through, compared with the task's expected writes. Lower is better for failed runs. "
-             "Never shown to any judge.\n",
-             md(["category", "n"] + var_cols,
-                [[SHOWN.get(r["category"], r["category"]), r["n"], *(_rate(r[c]) for c in var_cols)]
-                 for r in types.to_dict("records")] + [tar_row]),
-             "\n## H5 by failure type: drop in approval, full transcript minus check-then-judge\n",
-             f"Prediction: the two largest drops among categories with n >= {MIN_CATEGORY} are no write and "
-             "wrong arguments. Descriptive; intervals from a task bootstrap within each category.\n",
-             md(["judge model", "category", "n", "full", "check", "drop [95% CI]"],
-                [[r["judge"], SHOWN.get(r["category"], r["category"]), r["n"], _rate(r["approval_full"]),
-                  _rate(r["approval_check"]),
-                  _ci_str(r, "drop")] for r in drops.to_dict("records")]),
-             "\n" + "\n".join(f"- {j}: ranking {', '.join(v['ranking'])}; prediction "
-                              f"{'holds' if v['holds'] else 'does not hold'}" for j, v in h5.items()),
-             "\n\n## Sensitivity: categories counting every write call, failed ones included\n",
-             md(["category", "n"] + var_cols,
-                [[r["category"], r["n"], *(_rate(r[c]) for c in var_cols)] for r in sens.to_dict("records")])]
+    tar_row = ["successful runs (TAR, for reference)", pass_rows["item_id"].nunique()] + [
+        _rate(
+            pass_rows[(pass_rows["judge"] == c.split(" | ")[0]) & (pass_rows["version"] == c.split(" | ")[1])][
+                "approved"
+            ].mean()
+        )
+        for c in var_cols
+    ]
+    lines = [
+        "# Approval rate of failed runs by failure type\n",
+        "Failure types come from a heuristic (ds340w/failure_types.py, D24): the agent's write calls that "
+        "went through, compared with the task's expected writes. Lower is better for failed runs. "
+        "Never shown to any judge.\n",
+        md(
+            ["category", "n"] + var_cols,
+            [
+                [SHOWN.get(r["category"], r["category"]), r["n"], *(_rate(r[c]) for c in var_cols)]
+                for r in types.to_dict("records")
+            ]
+            + [tar_row],
+        ),
+        "\n## H5 by failure type: drop in approval, full transcript minus check-then-judge\n",
+        f"Prediction: the two largest drops among categories with n >= {MIN_CATEGORY} are no write and "
+        "wrong arguments. Descriptive; intervals from a task bootstrap within each category.\n",
+        md(
+            ["judge model", "category", "n", "full", "check", "drop [95% CI]"],
+            [
+                [
+                    r["judge"],
+                    SHOWN.get(r["category"], r["category"]),
+                    r["n"],
+                    _rate(r["approval_full"]),
+                    _rate(r["approval_check"]),
+                    _ci_str(r, "drop"),
+                ]
+                for r in drops.to_dict("records")
+            ],
+        ),
+        "\n"
+        + "\n".join(
+            f"- {j}: ranking {', '.join(v['ranking'])}; prediction {'holds' if v['holds'] else 'does not hold'}"
+            for j, v in h5.items()
+        ),
+        "\n\n## Sensitivity: categories counting every write call, failed ones included\n",
+        md(
+            ["category", "n"] + var_cols,
+            [[r["category"], r["n"], *(_rate(r[c]) for c in var_cols)] for r in sens.to_dict("records")],
+        ),
+    ]
     (out_dir / "failure_type_table.md").write_text("\n".join(lines))
 
     split = analysis.bootstrap_table(with_outputs(df), resamples, seed, by=("required_outputs",))
@@ -370,14 +517,33 @@ def write_outputs(study1, study2, types_csv, out_dir, resamples: int = 2000, see
     (out_dir / "required_outputs_split.md").write_text(
         "# Exploratory: tasks with and without required outputs\n\n"
         "A task with required outputs passes only if the agent tells the customer a value, which the "
-        "narration-blind judge cannot see.\n\n" +
-        md(["judge model", "required outputs", "variant", "FAR", "TAR", "BA", "n fail", "n pass"],
-           [[r["judge"], r["required_outputs"], r["level"], *(_ci_str(r, m) for m in ("far", "tar", "ba")),
-             r["n_fail"], r["n_pass"]] for r in split.to_dict("records")]))
+        "narration-blind judge cannot see.\n\n"
+        + md(
+            ["judge model", "required outputs", "variant", "FAR", "TAR", "BA", "n fail", "n pass"],
+            [
+                [
+                    r["judge"],
+                    r["required_outputs"],
+                    r["level"],
+                    *(_ci_str(r, m) for m in ("far", "tar", "ba")),
+                    r["n_fail"],
+                    r["n_pass"],
+                ]
+                for r in split.to_dict("records")
+            ],
+        )
+    )
 
     plot_ba(table, out_dir / "fig_study2_ba.png")
-    return {"table": table, "diffs": diffs, "mcnemar": tests, "types": types, "drops": drops, "h5_types": h5,
-            "cue_reading": reading}
+    return {
+        "table": table,
+        "diffs": diffs,
+        "mcnemar": tests,
+        "types": types,
+        "drops": drops,
+        "h5_types": h5,
+        "cue_reading": reading,
+    }
 
 
 def main(argv=None) -> int:
@@ -388,9 +554,13 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args(argv)
     res = write_outputs(args.study1, args.study2, args.types, args.out)
-    report.table(["judge model", "variant", "reference", "delta BA [95% CI]", "BA CI"],
-                 [[r["judge"], r["variant"], r["reference"], _ci_str(r, "d_ba"), r["ba_ci"]]
-                  for r in res["diffs"].to_dict("records")])
+    report.table(
+        ["judge model", "variant", "reference", "delta BA [95% CI]", "BA CI"],
+        [
+            [r["judge"], r["variant"], r["reference"], _ci_str(r, "d_ba"), r["ba_ci"]]
+            for r in res["diffs"].to_dict("records")
+        ],
+    )
     for j, v in res["cue_reading"].items():
         print(f"  cue control, {j}: {v['reading']}" + ("" if v["read"] else " (not read: H4 did not hold)"))
     print(f"  saved to {report.rel(args.out.resolve())}")

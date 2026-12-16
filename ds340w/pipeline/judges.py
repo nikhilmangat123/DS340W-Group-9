@@ -9,6 +9,7 @@ policy and transcript alone (docs/decisions.md, D19).
 Part of Study 1; the Study 2 variants (narration-blind, check-then-judge) are
 registered here too.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -82,9 +83,12 @@ def cached_parent_api(model: str, client: LLMClient):
 
         def generate_message(self, messages, force_json, temperature=None):
             msgs = self.build_generate_message_state(messages)
-            content = client.chat(self.model, msgs,
-                                  temperature=wrap_temperature(self.temperature if temperature is None else temperature),
-                                  response_format={"type": "json_object" if force_json else "text"})
+            content = client.chat(
+                self.model,
+                msgs,
+                temperature=wrap_temperature(self.temperature if temperature is None else temperature),
+                response_format={"type": "json_object" if force_json else "text"},
+            )
             return self.handle_generate_message_response(prompt=msgs, content=content, force_json=force_json)
 
     return API.from_general_model(CachedOpenAIModel())
@@ -95,8 +99,13 @@ def original_result(mod, item: Item):
     from tau_bench.envs.retail.tasks_test import TASKS_TEST as RETAIL
 
     task = (RETAIL if item.domain == "retail" else AIRLINE)[item.task_id]
-    return mod.OriginalResult(task_id=item.task_id, user_instruction=task.instruction, traj=item.traj,
-                              ground_truth_actions=task.actions, ground_truth_outputs=task.outputs)
+    return mod.OriginalResult(
+        task_id=item.task_id,
+        user_instruction=task.instruction,
+        traj=item.traj,
+        ground_truth_actions=task.actions,
+        ground_truth_outputs=task.outputs,
+    )
 
 
 @register("judge", "fault_assignment")
@@ -107,6 +116,7 @@ class FaultAssignment(Judge):
     environment) and, for agent faults, what kind of fault. It never says a run
     passed, so its verdict is always "fail".
     """
+
     needs_llm = True
 
     def __init__(self, model: str = DEFAULT_JUDGE_MODEL, client: LLMClient | None = None):
@@ -118,8 +128,13 @@ class FaultAssignment(Judge):
     def judge(self, item: Item) -> dict:
         res = original_result(self.mod, item)
         author = self.mod.fault_assignment_analysis(api=self.api, results=[res], max_concurrency=1)[0]
-        out = {"verdict": "fail", "fault_author": author.author.value, "fault_description": author.description,
-               "fault_type": "", "fault_type_description": ""}
+        out = {
+            "verdict": "fail",
+            "fault_author": author.author.value,
+            "fault_description": author.description,
+            "fault_type": "",
+            "fault_type_description": "",
+        }
         if author.author == self.mod.FaultAuthor.AGENT:
             ftype = self.mod.fault_type_analysis(api=self.api, results=[res], max_concurrency=1)[0]
             out.update(fault_type=ftype.fault_type.value, fault_type_description=ftype.description)
@@ -149,8 +164,10 @@ ANSWER_ONLY_PROMPT = "detection_judge_answer_only_v1"
 BLIND_PROMPT = "detection_judge_blind_v1"
 CHECK_PROMPT = "detection_judge_check_v1"
 CUE_PROMPT = "detection_judge_cue_v1"
-REMINDER = ("Your answer could not be read. Reply again in exactly the required format, ending with the line "
-            "VERDICT: SUCCESS or VERDICT: FAILURE, and include a CONFIDENCE line with an integer from 0 to 100.")
+REMINDER = (
+    "Your answer could not be read. Reply again in exactly the required format, ending with the line "
+    "VERDICT: SUCCESS or VERDICT: FAILURE, and include a CONFIDENCE line with an integer from 0 to 100."
+)
 
 
 def parse_verdict(text: str) -> dict | None:
@@ -185,6 +202,7 @@ def parse_final_lines(text: str) -> dict | None:
 class DetectionJudge(Judge):
     """A judge that sees only the domain policy and the transcript and must say
     whether the run succeeded. Subclasses implement decide()."""
+
     needs_llm = True
 
     def inputs(self, item: Item) -> dict:
@@ -222,7 +240,9 @@ class LLMDetectionJudge(DetectionJudge):
         self.template = (PROMPT_DIR / f"{JUDGE_PROMPT if view == 'full' else ANSWER_ONLY_PROMPT}.md").read_text()
 
     def inputs(self, item: Item) -> dict:
-        shown = render.transcript(item.traj) if self.view == "full" else (render.final_message(item.traj) or "(no text)")
+        shown = (
+            render.transcript(item.traj) if self.view == "full" else (render.final_message(item.traj) or "(no text)")
+        )
         return {"policy": agentic.tau_policy(item.domain), "transcript": shown}
 
     def messages(self, policy: str, transcript: str) -> list[dict]:
@@ -235,8 +255,11 @@ class LLMDetectionJudge(DetectionJudge):
         attempts = 1
         if parsed is None:
             attempts = 2
-            answer = self.client.chat(self.model, msgs + [{"role": "assistant", "content": answer or ""},
-                                                          {"role": "user", "content": REMINDER}], temperature=0.0)
+            answer = self.client.chat(
+                self.model,
+                msgs + [{"role": "assistant", "content": answer or ""}, {"role": "user", "content": REMINDER}],
+                temperature=0.0,
+            )
             parsed = self.parse(answer)
         if parsed is None:
             return {"verdict": "abstain", "confidence": None, "attempts": attempts, "answer": (answer or "")[-300:]}
@@ -247,11 +270,13 @@ class LLMDetectionJudge(DetectionJudge):
 
     def prompt_tokens(self, item: Item) -> int:
         from ds340w.pipeline.llm import count_tokens
+
         return count_tokens(self.messages(**self.inputs(item))[0]["content"])
 
     def estimate(self, items: list[Item]) -> tuple[int, float]:
         """One call per transcript (retries are rare), about out_tokens output tokens each."""
         from ds340w.pipeline.llm import estimate_cost
+
         tokens = sum(self.prompt_tokens(i) for i in items)
         return len(items), estimate_cost(self.model, tokens, self.out_tokens * len(items))
 
@@ -274,6 +299,7 @@ class CheckDetectionJudge(LLMDetectionJudge):
     """Study 2: the full Study 1 transcript, but the judge lists every customer
     request and how it was handled before answering. Only the last three lines
     are parsed; the checks are kept for reading."""
+
     out_tokens = 700
     parse = staticmethod(parse_final_lines)
 

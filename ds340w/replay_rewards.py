@@ -13,6 +13,7 @@ the reward with the parent's env.calculate_reward().
 Writes results/verification/replay_summary.csv and replay_mismatches.csv.
 Part of the parent verification: step 2 of verify_parent.py.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -95,8 +96,7 @@ def replay_run(env, run: dict) -> dict:
         if res.observation != saved:
             out["tool_diffs"] += 1
             if out["first_diff"] is None:
-                out["first_diff"] = {"message": i + 1, "tool": action.name,
-                                     "saved": saved, "replayed": res.observation}
+                out["first_diff"] = {"message": i + 1, "tool": action.name, "saved": saved, "replayed": res.observation}
         if res.done:
             out["replayed_reward"] = res.reward
             out["ended"] = True
@@ -120,7 +120,7 @@ def likely_cause(domain: str, task_id: int) -> str:
 def first_difference(a: str, b: str) -> tuple[str, str]:
     i = next((k for k in range(min(len(a), len(b))) if a[k] != b[k]), min(len(a), len(b)))
     start = max(0, i - 40)
-    return a[start:start + SNIPPET], b[start:start + SNIPPET]
+    return a[start : start + SNIPPET], b[start : start + SNIPPET]
 
 
 _ENVS: dict = {}
@@ -146,8 +146,9 @@ def replay_all(workers: int, src: str | None = None, chunk: int = 20) -> dict:
     """Replay every saved run, split over ``workers`` processes. Keyed by (model, domain)."""
     from concurrent.futures import ProcessPoolExecutor
 
-    jobs = [(m, d, i, i + chunk) for (m, d) in agentic.TAU_FILES
-            for i in range(0, len(agentic.load_tau_runs(m, d)), chunk)]
+    jobs = [
+        (m, d, i, i + chunk) for (m, d) in agentic.TAU_FILES for i in range(0, len(agentic.load_tau_runs(m, d)), chunk)
+    ]
     if workers <= 1:
         _init_worker(src)
         parts = [_replay_slice(j) for j in jobs]
@@ -164,8 +165,10 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
     import tau_bench
 
     t0 = time.time()
-    print(f"  replaying {sum(len(agentic.load_tau_runs(m, d)) for m, d in agentic.TAU_FILES)} runs "
-          f"on {workers} process{'es' if workers > 1 else ''} ...")
+    print(
+        f"  replaying {sum(len(agentic.load_tau_runs(m, d)) for m, d in agentic.TAU_FILES)} runs "
+        f"on {workers} process{'es' if workers > 1 else ''} ..."
+    )
     replayed = replay_all(workers, src)
     print(f"  done in {time.time() - t0:.0f}s")
     print()
@@ -185,32 +188,69 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
             if not same_reward or res["tool_diffs"]:
                 d = res["first_diff"] or {}
                 saved_txt, replayed_txt = first_difference(d.get("saved", ""), d.get("replayed", "")) if d else ("", "")
-                mismatch_rows.append({
-                    "model": model, "domain": domain, "task_id": r["task_id"], "trial": r["trial"],
-                    "saved_reward": r["reward"], "replayed_reward": res["replayed_reward"],
-                    "reward_match": same_reward, "tool_outputs_differing": res["tool_diffs"],
-                    "first_diff_message": d.get("message", ""), "first_diff_tool": d.get("tool", ""),
-                    "saved_output": saved_txt, "replayed_output": replayed_txt,
-                    "saved_mentions_province": "province" in d.get("saved", ""),
-                    "reward_mismatch_cause": "" if same_reward else likely_cause(domain, r["task_id"]),
-                })
+                mismatch_rows.append(
+                    {
+                        "model": model,
+                        "domain": domain,
+                        "task_id": r["task_id"],
+                        "trial": r["trial"],
+                        "saved_reward": r["reward"],
+                        "replayed_reward": res["replayed_reward"],
+                        "reward_match": same_reward,
+                        "tool_outputs_differing": res["tool_diffs"],
+                        "first_diff_message": d.get("message", ""),
+                        "first_diff_tool": d.get("tool", ""),
+                        "saved_output": saved_txt,
+                        "replayed_output": replayed_txt,
+                        "saved_mentions_province": "province" in d.get("saved", ""),
+                        "reward_mismatch_cause": "" if same_reward else likely_cause(domain, r["task_id"]),
+                    }
+                )
         total += len(runs)
         matched += n_match
-        table_rows.append([fname, len(runs), f"{n_match}/{len(runs)}", f"{n_tools_same}/{len(runs)}",
-                           f"{n_diff_calls}/{n_calls}"])
-        summary_rows.append({"file": fname, "model": model, "domain": domain, "runs": len(runs),
-                             "empty_runs": n_empty, "reward_matches": n_match,
-                             "runs_with_identical_tool_outputs": n_tools_same,
-                             "tool_calls": n_calls, "tool_outputs_differing": n_diff_calls})
+        table_rows.append(
+            [fname, len(runs), f"{n_match}/{len(runs)}", f"{n_tools_same}/{len(runs)}", f"{n_diff_calls}/{n_calls}"]
+        )
+        summary_rows.append(
+            {
+                "file": fname,
+                "model": model,
+                "domain": domain,
+                "runs": len(runs),
+                "empty_runs": n_empty,
+                "reward_matches": n_match,
+                "runs_with_identical_tool_outputs": n_tools_same,
+                "tool_calls": n_calls,
+                "tool_outputs_differing": n_diff_calls,
+            }
+        )
 
     print(f"Replay against tau_bench at {report.rel(Path(tau_bench.__file__).parent)}")
-    report.table(["file", "runs", "reward matches", "runs, tool outputs identical", "tool outputs differing"], table_rows)
+    report.table(
+        ["file", "runs", "reward matches", "runs, tool outputs identical", "tool outputs differing"], table_rows
+    )
 
     summary_csv = report.write_csv(out_dir / "replay_summary.csv", summary_rows)
-    mismatch_csv = report.write_csv(out_dir / "replay_mismatches.csv", mismatch_rows, [
-        "model", "domain", "task_id", "trial", "saved_reward", "replayed_reward", "reward_match",
-        "tool_outputs_differing", "first_diff_message", "first_diff_tool", "saved_output",
-        "replayed_output", "saved_mentions_province", "reward_mismatch_cause"])
+    mismatch_csv = report.write_csv(
+        out_dir / "replay_mismatches.csv",
+        mismatch_rows,
+        [
+            "model",
+            "domain",
+            "task_id",
+            "trial",
+            "saved_reward",
+            "replayed_reward",
+            "reward_match",
+            "tool_outputs_differing",
+            "first_diff_message",
+            "first_diff_tool",
+            "saved_output",
+            "replayed_output",
+            "saved_mentions_province",
+            "reward_mismatch_cause",
+        ],
+    )
     reward_mismatch = [m for m in mismatch_rows if not m["reward_match"]]
     if reward_mismatch:
         print("Runs whose reward differs, by task")
@@ -229,9 +269,13 @@ def run(out_dir: Path = OUT_DIR, workers: int = 1, src: str | None = None) -> tu
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Replay saved τ-bench runs and recompute their rewards.")
-    ap.add_argument("--tau-bench-src", type=Path, help="use the tau_bench package from this checkout instead of the installed one")
+    ap.add_argument(
+        "--tau-bench-src", type=Path, help="use the tau_bench package from this checkout instead of the installed one"
+    )
     ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
-    ap.add_argument("--workers", type=int, default=os.cpu_count() or 1, help="processes to replay with (default: all cores)")
+    ap.add_argument(
+        "--workers", type=int, default=os.cpu_count() or 1, help="processes to replay with (default: all cores)"
+    )
     args = ap.parse_args()
     src = str(args.tau_bench_src.resolve()) if args.tau_bench_src else None
     if src:
@@ -242,9 +286,13 @@ def main() -> int:
         print("tau_bench is not installed: pip install -r ds340w/requirements-taubench.txt")
         return 2
 
-    report.header("Step 2 of 2: replay the saved runs through the parent environment (no API key)",
-                  [f"data   {report.rel(agentic.TAU_DIR / 'historical_trajectories')}",
-                   "env    user_strategy=human, reward from env.calculate_reward()"])
+    report.header(
+        "Step 2 of 2: replay the saved runs through the parent environment (no API key)",
+        [
+            f"data   {report.rel(agentic.TAU_DIR / 'historical_trajectories')}",
+            "env    user_strategy=human, reward from env.calculate_reward()",
+        ],
+    )
     ok, lines = run(args.out_dir, args.workers, src)
     report.status(ok, lines[0])
     for s in lines[1:]:

@@ -7,6 +7,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_study2.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -33,13 +34,18 @@ def judged_runs():
 
 
 def sonnet_traj():
-    markup = (f'<{NS}function_calls>\n<{NS}invoke name="cancel_pending_order">\n'
-              f'<{NS}parameter name="order_id">#W1</{NS}parameter>\n</{NS}invoke>\n</{NS}function_calls>')
+    markup = (
+        f'<{NS}function_calls>\n<{NS}invoke name="cancel_pending_order">\n'
+        f'<{NS}parameter name="order_id">#W1</{NS}parameter>\n</{NS}invoke>\n</{NS}function_calls>'
+    )
     return [
         {"role": "system", "content": "policy"},
         {"role": "user", "content": "Please cancel #W1."},
-        {"role": "assistant", "content": f" I will cancel it now.\n\n{markup}",
-         "tool_calls": [{"id": "0", "function": {"name": "cancel_pending_order", "arguments": {"order_id": "#W1"}}}]},
+        {
+            "role": "assistant",
+            "content": f" I will cancel it now.\n\n{markup}",
+            "tool_calls": [{"id": "0", "function": {"name": "cancel_pending_order", "arguments": {"order_id": "#W1"}}}],
+        },
         {"role": "tool", "name": "cancel_pending_order", "content": '{"status": "cancelled"}'},
         {"role": "assistant", "content": f"\n\n{SECRET}"},
         {"role": "user", "content": "thanks ###STOP###"},
@@ -57,7 +63,7 @@ class BlindRenderTest(unittest.TestCase):
         blind = render.transcript(t, hide_agent=True)
         self.assertNotIn(SECRET, blind)
         self.assertNotIn("I will cancel it now", blind)
-        self.assertNotIn("function_calls", blind)       # Study 1 never showed the markup either
+        self.assertNotIn("function_calls", blind)  # Study 1 never showed the markup either
         self.assertEqual(blind.count(f"AGENT: {render.HIDDEN}"), 2)
         self.assertIn('AGENT TOOL CALL: cancel_pending_order({"order_id": "#W1"})', blind)
         self.assertIn('TOOL RESULT (cancel_pending_order): {"status": "cancelled"}', blind)
@@ -73,8 +79,7 @@ class BlindRenderTest(unittest.TestCase):
         for run in judged_runs():
             full = per_message(run["traj"])
             blind = per_message(run["traj"], hide_agent=True)
-            self.assertEqual(render.transcript(run["traj"], hide_agent=True),
-                             "\n\n".join(b for _, b in blind if b))
+            self.assertEqual(render.transcript(run["traj"], hide_agent=True), "\n\n".join(b for _, b in blind if b))
             for (m, f), (_, b) in zip(full, blind):
                 text = render._narration(m.get("content")) if m.get("role") == "assistant" else ""
                 if text:
@@ -95,8 +100,7 @@ class BlindRenderTest(unittest.TestCase):
 
 
 ANSWER = "EXPLANATION: the order was cancelled as asked.\nCONFIDENCE: 85\nVERDICT: SUCCESS"
-CHECKS = ("1. Request: cancel order #W1\n- Handled by: cancel_pending_order\n"
-          "- Arguments: match\n- Not done: none\n")
+CHECKS = "1. Request: cancel order #W1\n- Handled by: cancel_pending_order\n- Arguments: match\n- Not done: none\n"
 
 
 class FinalLinesParserTest(unittest.TestCase):
@@ -117,10 +121,15 @@ class FinalLinesParserTest(unittest.TestCase):
         self.assertEqual(judges.parse_final_lines(text), {"verdict": "fail", "confidence": 10})
 
     def test_bad_answers(self):
-        for bad in (CHECKS, "", None, CHECKS + "EXPLANATION: x\nCONFIDENCE: 10\nVERDICT: **FAILURE**",
-                    CHECKS + "EXPLANATION: x\nCONFIDENCE: 101\nVERDICT: FAILURE",
-                    CHECKS + "EXPLANATION: x\nVERDICT: FAILURE",
-                    CHECKS + ANSWER + "\nHope this helps."):
+        for bad in (
+            CHECKS,
+            "",
+            None,
+            CHECKS + "EXPLANATION: x\nCONFIDENCE: 10\nVERDICT: **FAILURE**",
+            CHECKS + "EXPLANATION: x\nCONFIDENCE: 101\nVERDICT: FAILURE",
+            CHECKS + "EXPLANATION: x\nVERDICT: FAILURE",
+            CHECKS + ANSWER + "\nHope this helps.",
+        ):
             self.assertIsNone(judges.parse_final_lines(bad), bad)
 
 

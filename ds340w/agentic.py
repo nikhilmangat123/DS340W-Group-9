@@ -9,6 +9,7 @@ as the rest of ``ds340w/`` and does not depend on the current directory.
 
 Part of the parent verification; the three studies load their runs through here too.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -39,6 +40,7 @@ WW_SPLITS = ("Hand-Crafted", "Algorithm-Generated")
 # τ-bench
 # --------------------------------------------------------------------------
 
+
 @lru_cache(maxsize=None)
 def _load_tau_file(model: str, domain: str) -> tuple:
     path = TAU_DIR / "historical_trajectories" / TAU_FILES[(model, domain)]
@@ -56,7 +58,7 @@ def load_tau_runs(model: str | None = None, domain: str | None = None) -> list[d
     details) and the added keys ``model`` and ``domain``.
     """
     out = []
-    for (m, d) in TAU_FILES:
+    for m, d in TAU_FILES:
         if (model is None or m == model) and (domain is None or d == domain):
             out.extend(_load_tau_file(m, d))
     return out
@@ -95,8 +97,7 @@ def turns(traj: list[dict]) -> list[dict]:
                 out.append({"index": i, "kind": "agent", "text": m["content"]})
             for c in m.get("tool_calls") or []:
                 fn = c.get("function", {})
-                out.append({"index": i, "kind": "tool_call",
-                            "text": f"{fn.get('name')}({fn.get('arguments')})"})
+                out.append({"index": i, "kind": "tool_call", "text": f"{fn.get('name')}({fn.get('arguments')})"})
     return out
 
 
@@ -133,6 +134,7 @@ def mixed_tasks(model: str | None = None, domain: str | None = None) -> dict:
 @dataclass(frozen=True)
 class MatchedPair:
     """One success and one failure of the same task by the same agent model."""
+
     model: str
     domain: str
     task_id: int
@@ -150,14 +152,14 @@ def matched_pairs() -> list[MatchedPair]:
     Rule: the lowest-numbered passing trial and the lowest-numbered failing
     trial. Deterministic, so the manifest can be rebuilt exactly.
     """
-    pairs = [MatchedPair(m, d, t, v["pass"][0], v["fail"][0])
-             for (m, d, t), v in mixed_tasks().items()]
+    pairs = [MatchedPair(m, d, t, v["pass"][0], v["fail"][0]) for (m, d, t), v in mixed_tasks().items()]
     return sorted(pairs, key=lambda p: (TAU_MODELS.index(p.model), TAU_DOMAINS.index(p.domain), p.task_id))
 
 
 # --------------------------------------------------------------------------
 # Who&When
 # --------------------------------------------------------------------------
+
 
 @lru_cache(maxsize=None)
 def _load_ww_split(split: str) -> tuple:
@@ -187,6 +189,7 @@ def ww_speaker(record: dict, step: int) -> str:
 # --------------------------------------------------------------------------
 # integrity
 # --------------------------------------------------------------------------
+
 
 def checksum_failures(folder: Path) -> list[str]:
     """Files under ``folder`` whose SHA-256 no longer matches SHA256SUMS."""

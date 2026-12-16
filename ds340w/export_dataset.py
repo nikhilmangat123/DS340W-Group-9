@@ -9,6 +9,7 @@ cache under results/cache/rewrites/rewrite_v2), which is not tracked.
 
     python ds340w/export_dataset.py [--out data]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -25,15 +26,25 @@ DATA = agentic.REPO_ROOT / "data"
 PAIRS = report.RESULTS_DIR / "experiment" / "pairs.csv"
 VERDICTS = agentic.REPO_ROOT / "reports" / "study1" / "verdicts.csv"
 LEVELS = ("original", "paraphrase", "plain", "polished")
-PAIR_FIELDS = ["pair_id", "agent_model", "domain", "task_id", "pass_trial", "fail_trial", "pilot",
-               "pass_run_in_dataset", "fail_run_in_dataset"]
+PAIR_FIELDS = [
+    "pair_id",
+    "agent_model",
+    "domain",
+    "task_id",
+    "pass_trial",
+    "fail_trial",
+    "pilot",
+    "pass_run_in_dataset",
+    "fail_run_in_dataset",
+]
 DROP_FIELDS = ["pair_id", "agent_model", "domain", "task_id", "pass_trial", "fail_trial", "reason", "detail"]
 
 
 def judged_ids(path=VERDICTS) -> list[str]:
     with open(path, newline="") as f:
-        return sorted({r["item_id"] for r in csv.DictReader(f)
-                       if r["version"] == "original" and r["judge"] == "detection_gpt4o"})
+        return sorted(
+            {r["item_id"] for r in csv.DictReader(f) if r["version"] == "original" and r["judge"] == "detection_gpt4o"}
+        )
 
 
 def rewrite_record(item_id: str, originals: list[str], level: str) -> dict:
@@ -51,9 +62,16 @@ def rows(ids: list[str]) -> list[dict]:
         run = agentic.get_tau_run(model, domain, int(task), int(trial))
         found = spans.extract_spans(run["traj"])
         originals = [s["text"] for s in found]
-        base = {"item_id": item_id, "pair_id": f"{model}/{domain}/{task}", "agent_model": model, "domain": domain,
-                "task_id": int(task), "trial": int(trial), "outcome": "pass" if run["reward"] == 1 else "fail",
-                "reward": run["reward"]}
+        base = {
+            "item_id": item_id,
+            "pair_id": f"{model}/{domain}/{task}",
+            "agent_model": model,
+            "domain": domain,
+            "task_id": int(task),
+            "trial": int(trial),
+            "outcome": "pass" if run["reward"] == 1 else "fail",
+            "reward": run["reward"],
+        }
         # where each span sits: message index in the trajectory and text piece inside that message
         locations = [[s["message"], s["piece"]] for s in found]
         for level in LEVELS:
@@ -61,11 +79,16 @@ def rows(ids: list[str]) -> list[dict]:
                 extra = {"rewriter_model": None, "prompt_version": None, "attempts": 0, "spans": originals}
             else:
                 rec = rewrite_record(item_id, originals, level)
-                extra = {"rewriter_model": rec["model"], "prompt_version": rec["prompt_version"],
-                         "attempts": len(rec["attempts"]), "spans": rec["spans"]}
+                extra = {
+                    "rewriter_model": rec["model"],
+                    "prompt_version": rec["prompt_version"],
+                    "attempts": len(rec["attempts"]),
+                    "spans": rec["spans"],
+                }
             spans_ = extra.pop("spans")
-            out.append({**base, "level": level, **extra, "n_spans": len(spans_), "span_locations": locations,
-                        "spans": spans_})
+            out.append(
+                {**base, "level": level, **extra, "n_spans": len(spans_), "span_locations": locations, "spans": spans_}
+            )
     return out
 
 
@@ -77,13 +100,24 @@ def pair_tables(ids: list[str], path=PAIRS) -> tuple[list[dict], list[dict]]:
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
             p = trials[r["pair_id"]]
-            common = {"pair_id": r["pair_id"], "agent_model": p.model, "domain": p.domain, "task_id": p.task_id,
-                      "pass_trial": p.pass_trial, "fail_trial": p.fail_trial}
+            common = {
+                "pair_id": r["pair_id"],
+                "agent_model": p.model,
+                "domain": p.domain,
+                "task_id": p.task_id,
+                "pass_trial": p.pass_trial,
+                "fail_trial": p.fail_trial,
+            }
             if r["status"] == "kept":
                 assert (str(p.pass_trial), str(p.fail_trial)) == (r["pass_trial"], r["fail_trial"])
-                kept.append({**common, "pilot": r["pilot"],
-                             "pass_run_in_dataset": f"{r['pair_id']}/{r['pass_trial']}" in have,
-                             "fail_run_in_dataset": f"{r['pair_id']}/{r['fail_trial']}" in have})
+                kept.append(
+                    {
+                        **common,
+                        "pilot": r["pilot"],
+                        "pass_run_in_dataset": f"{r['pair_id']}/{r['pass_trial']}" in have,
+                        "fail_run_in_dataset": f"{r['pair_id']}/{r['fail_trial']}" in have,
+                    }
+                )
             else:
                 dropped.append({**common, "reason": r["reason"], "detail": r["detail"]})
     return kept, dropped
@@ -99,8 +133,13 @@ def export(out: Path = DATA) -> dict:
     kept, dropped = pair_tables(ids)
     report.write_csv(out / "pairs.csv", kept, PAIR_FIELDS)
     report.write_csv(out / "dropped_pairs.csv", dropped, DROP_FIELDS)
-    return {"runs": len(ids), "rows": len(data), "pairs": len(kept), "dropped": len(dropped),
-            "prompt_version": rewriter.PROMPT_VERSION}
+    return {
+        "runs": len(ids),
+        "rows": len(data),
+        "pairs": len(kept),
+        "dropped": len(dropped),
+        "prompt_version": rewriter.PROMPT_VERSION,
+    }
 
 
 def main(argv=None) -> int:
@@ -109,10 +148,14 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     s = export(args.out)
     size = sum(p.stat().st_size for p in args.out.iterdir() if p.is_file())
-    report.header("Dataset export", [f"{s['runs']} runs x {len(LEVELS)} levels = {s['rows']} rows "
-                                     f"(rewrite prompt {s['prompt_version']})",
-                                     f"{s['pairs']} kept pairs, {s['dropped']} dropped pairs",
-                                     f"{report.rel(args.out)}: {size / 1e6:.1f} MB"])
+    report.header(
+        "Dataset export",
+        [
+            f"{s['runs']} runs x {len(LEVELS)} levels = {s['rows']} rows (rewrite prompt {s['prompt_version']})",
+            f"{s['pairs']} kept pairs, {s['dropped']} dropped pairs",
+            f"{report.rel(args.out)}: {size / 1e6:.1f} MB",
+        ],
+    )
     return 0
 
 

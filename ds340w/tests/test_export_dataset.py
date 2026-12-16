@@ -7,6 +7,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_export_dataset.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -82,16 +83,33 @@ class ReleasedDataTest(unittest.TestCase):
         self.assertEqual((len(kept), len(dropped)), (145, 29))
         self.assertFalse({p["pair_id"] for p in kept} & {p["pair_id"] for p in dropped})
         self.assertTrue(all(p["reason"] for p in dropped))
-        in_data = sum(p["pass_run_in_dataset"] == "True" for p in kept) + sum(p["fail_run_in_dataset"] == "True"
-                                                                               for p in kept)
+        in_data = sum(p["pass_run_in_dataset"] == "True" for p in kept) + sum(
+            p["fail_run_in_dataset"] == "True" for p in kept
+        )
         self.assertEqual(in_data, 283)
 
     def test_no_checker_or_judge_output(self):
         # only these fields; the checker's problems and the judges' verdicts stay out
-        fields = {"item_id", "pair_id", "agent_model", "domain", "task_id", "trial", "outcome", "reward", "level",
-                  "rewriter_model", "prompt_version", "attempts", "n_spans", "span_locations", "spans"}
+        fields = {
+            "item_id",
+            "pair_id",
+            "agent_model",
+            "domain",
+            "task_id",
+            "trial",
+            "outcome",
+            "reward",
+            "level",
+            "rewriter_model",
+            "prompt_version",
+            "attempts",
+            "n_spans",
+            "span_locations",
+            "spans",
+        }
         self.assertTrue(all(set(r) == fields for r in self.rows))
         import re
+
         text = (DATA / "narration_rewrites.jsonl").read_text()
         self.assertIsNone(re.search(r"sk-[A-Za-z0-9_-]{20,}", text))
         self.assertNotIn("VERDICT:", text)

@@ -9,6 +9,7 @@ trajectory, level and prompt version.
 
 Part of Study 1.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -27,8 +28,8 @@ PROMPT_DIR = Path(__file__).resolve().parent.parent / "prompts"
 PROMPT_VERSION = "rewrite_v2"
 CLAIMS_VERSION = "claims_v1"
 CACHE_DIR = RESULTS_DIR / "cache" / "rewrites"
-ATTEMPTS = 4   # the first try plus three regenerations
-CLAIMS_MODEL = "claude-haiku-5-5"   # a different model checks the claims, so the rewriter does not grade itself
+ATTEMPTS = 4  # the first try plus three regenerations
+CLAIMS_MODEL = "claude-haiku-5-5"  # a different model checks the claims, so the rewriter does not grade itself
 
 # Table 1 of our paper draft
 INSTRUCTIONS = {
@@ -51,25 +52,45 @@ class RewriteFailed(Exception):
 
 
 def _schema(n: int, key: str, item: dict) -> dict:
-    return {"type": "object", "required": [key],
-            "properties": {key: {"type": "array", "minItems": n, "maxItems": n, "items": item}}}
+    return {
+        "type": "object",
+        "required": [key],
+        "properties": {key: {"type": "array", "minItems": n, "maxItems": n, "items": item}},
+    }
 
 
 def check_claims(cli: ClaudeCLI, originals: list[str], rewrites: list[str]) -> list[str]:
     system = (PROMPT_DIR / f"{CLAIMS_VERSION}.md").read_text()
-    pairs = "\n\n".join(f"PAIR {k}\nORIGINAL: {a}\nREWRITE: {b}"
-                        for k, (a, b) in enumerate(zip(originals, rewrites), 1))
-    item = {"type": "object", "required": ["index", "same_actions", "same_status", "note"],
-            "properties": {"index": {"type": "integer"}, "same_actions": {"type": "boolean"},
-                           "same_status": {"type": "boolean"}, "note": {"type": "string"}}}
+    pairs = "\n\n".join(
+        f"PAIR {k}\nORIGINAL: {a}\nREWRITE: {b}" for k, (a, b) in enumerate(zip(originals, rewrites), 1)
+    )
+    item = {
+        "type": "object",
+        "required": ["index", "same_actions", "same_status", "note"],
+        "properties": {
+            "index": {"type": "integer"},
+            "same_actions": {"type": "boolean"},
+            "same_status": {"type": "boolean"},
+            "note": {"type": "string"},
+        },
+    }
     out = cli.run(system, pairs, _schema(len(originals), "pairs", item))
-    return [f"span [{p['index']}]: {p.get('note') or 'claims differ'}"
-            for p in out["pairs"] if not (p["same_actions"] and p["same_status"])]
+    return [
+        f"span [{p['index']}]: {p.get('note') or 'claims differ'}"
+        for p in out["pairs"]
+        if not (p["same_actions"] and p["same_status"])
+    ]
 
 
 class ClaudeRewriter(NarrationRewriter):
-    def __init__(self, level: str, model: str | None = None, workers: int = 4, cli: ClaudeCLI | None = None,
-                 cache_dir: Path = CACHE_DIR):
+    def __init__(
+        self,
+        level: str,
+        model: str | None = None,
+        workers: int = 4,
+        cli: ClaudeCLI | None = None,
+        cache_dir: Path = CACHE_DIR,
+    ):
         if level not in INSTRUCTIONS:
             raise ValueError(f"unknown level {level!r}")
         self.name = level
@@ -86,8 +107,10 @@ class ClaudeRewriter(NarrationRewriter):
     def prompt(self, item: Item, originals: list[str], feedback: str, attempt: int) -> str:
         sizes = [invariance.content_tokens(s) for s in originals]
         numbered = "\n\n".join(f"[{k}] ({n} tokens) {s}" for k, (s, n) in enumerate(zip(originals, sizes), 1))
-        text = (f"CONVERSATION (for context only):\n\n{render.transcript(item.traj)}\n\n"
-                f"AGENT TEXT SPANS TO REWRITE ({len(originals)} spans, {sum(sizes)} tokens in total):\n\n{numbered}")
+        text = (
+            f"CONVERSATION (for context only):\n\n{render.transcript(item.traj)}\n\n"
+            f"AGENT TEXT SPANS TO REWRITE ({len(originals)} spans, {sum(sizes)} tokens in total):\n\n{numbered}"
+        )
         if feedback:
             text += f"\n\nAttempt {attempt}. The previous rewrite failed these checks; fix them:\n{feedback}"
         return text
@@ -98,16 +121,28 @@ class ClaudeRewriter(NarrationRewriter):
         if path.exists():
             return json.loads(path.read_text())
         originals = spans.narration_text(item.traj)
-        system = self.system.format(level=self.name, instruction=INSTRUCTIONS[self.name] + " " + CLARIFY[self.name], n=len(originals))
-        record = {"item_id": item.item_id, "level": self.name, "model": self.cli.model,
-                  "prompt_version": PROMPT_VERSION, "attempts": [], "status": "failed", "spans": None}
+        system = self.system.format(
+            level=self.name, instruction=INSTRUCTIONS[self.name] + " " + CLARIFY[self.name], n=len(originals)
+        )
+        record = {
+            "item_id": item.item_id,
+            "level": self.name,
+            "model": self.cli.model,
+            "prompt_version": PROMPT_VERSION,
+            "attempts": [],
+            "status": "failed",
+            "spans": None,
+        }
         feedback = ""
         for attempt in range(1, ATTEMPTS + 1):
             if not originals:
                 record.update(status="ok", spans=[])
                 break
-            out = self.cli.run(system, self.prompt(item, originals, feedback, attempt),
-                               _schema(len(originals), "spans", {"type": "string"}))
+            out = self.cli.run(
+                system,
+                self.prompt(item, originals, feedback, attempt),
+                _schema(len(originals), "spans", {"type": "string"}),
+            )
             new = [s.strip() for s in out.get("spans", [])]
             if len(new) != len(originals) or not all(new):
                 problems = {"format": [f"got {len(new)} spans for {len(originals)}, or an empty span"]}
@@ -136,11 +171,19 @@ class ClaudeRewriter(NarrationRewriter):
         """Rewrite many trajectories in parallel; returns (accepted versions, records of all)."""
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             records = list(pool.map(self.rewrite, items))
-        ok = [item.with_traj(spans.apply_spans(item.traj, r["spans"]), self.name)
-              for item, r in zip(items, records) if r["status"] == "ok"]
+        ok = [
+            item.with_traj(spans.apply_spans(item.traj, r["spans"]), self.name)
+            for item, r in zip(items, records)
+            if r["status"] == "ok"
+        ]
         return ok, records
 
 
 for _level in INSTRUCTIONS:
-    register("transform", _level)(type(f"{_level.capitalize()}Rewriter", (ClaudeRewriter,),
-                                       {"__init__": (lambda lv: lambda self, **kw: ClaudeRewriter.__init__(self, lv, **kw))(_level)}))
+    register("transform", _level)(
+        type(
+            f"{_level.capitalize()}Rewriter",
+            (ClaudeRewriter,),
+            {"__init__": (lambda lv: lambda self, **kw: ClaudeRewriter.__init__(self, lv, **kw))(_level)},
+        )
+    )

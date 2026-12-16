@@ -11,6 +11,7 @@ Progress lines are appended to results/experiment/STATUS.md.
 
 Part of Study 1: the judges are run through run_pipeline.py.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -60,12 +61,15 @@ def stage_data() -> None:
     experiment_data.write_manifest(ROOT / "pairs.csv", kept, dropped)
     experiment_data.write_audit_sheet(ROOT / "label_audit_sheet.csv", kept)
     reasons = Counter(d["reason"] for d in dropped)
-    log(f"data: kept {len(kept)} of {len(kept) + len(dropped)} pairs; dropped {dict(reasons)}; "
-        f"wrote pairs.csv and label_audit_sheet.csv")
+    log(
+        f"data: kept {len(kept)} of {len(kept) + len(dropped)} pairs; dropped {dict(reasons)}; "
+        f"wrote pairs.csv and label_audit_sheet.csv"
+    )
 
 
 def run_config(name: str, yes: bool, extra: dict | None = None) -> Path:
     import yaml
+
     from ds340w import run_pipeline
 
     path = CONFIGS / f"experiment_{name}.yaml"
@@ -73,8 +77,10 @@ def run_config(name: str, yes: bool, extra: dict | None = None) -> Path:
     cfg = {**yaml.safe_load(text), **(extra or {})}
     cfg["spend_cap"] = min(float(cfg.get("spend_cap", CAP)), CAP) - spent()
     client = LLMClient()
-    report.header(f"Experiment stage: {name}", [f"config {report.rel(path)}",
-                                                f"OpenAI spent so far ${spent():.2f}, cap ${CAP:.2f}"])
+    report.header(
+        f"Experiment stage: {name}",
+        [f"config {report.rel(path)}", f"OpenAI spent so far ${spent():.2f}, cap ${CAP:.2f}"],
+    )
     try:
         out = run_pipeline.run(cfg, text, out_root=ROOT, yes=yes, client=client)
     finally:
@@ -89,11 +95,17 @@ def rewrite_rates(path: Path) -> dict:
     for level in sorted({r["level"] for r in rows}):
         sub = [r for r in rows if r["level"] == level]
         first = Counter(c for r in sub for c in r["failed_checks_first_attempt"].split())
-        out[level] = {"n": len(sub), "passed": sum(r["status"] == "ok" for r in sub),
-                      "first_attempt_failures": dict(first)}
+        out[level] = {
+            "n": len(sub),
+            "passed": sum(r["status"] == "ok" for r in sub),
+            "first_attempt_failures": dict(first),
+        }
     total = sum(v["n"] for v in out.values())
-    out["all"] = {"n": total, "passed": sum(v["passed"] for v in out.values()),
-                  "rate": (sum(v["passed"] for v in out.values()) / total) if total else None}
+    out["all"] = {
+        "n": total,
+        "passed": sum(v["passed"] for v in out.values()),
+        "rate": (sum(v["passed"] for v in out.values()) / total) if total else None,
+    }
     return out
 
 
@@ -110,13 +122,19 @@ def write_examples(out_dir: Path, n: int = 3) -> None:
                 records.setdefault(r["item_id"], {})[level] = r["spans"]
     complete = [k for k, v in sorted(records.items()) if len(v) == len(rewriter.INSTRUCTIONS)][:n]
     from ds340w import agentic
+
     lines = ["# Example rewrites (pilot)", ""]
     for item_id in complete:
         model, domain, task, trial = item_id.split("/")
         original = spans.narration_text(agentic.get_tau_run(model, domain, int(task), int(trial))["traj"])
         k = max(range(len(original)), key=lambda i: len(original[i]) if len(original[i]) < 900 else 0)
-        lines += [f"## {item_id}, span {k + 1} of {len(original)}", "", "| level | text |", "|---|---|",
-                  f"| original | {original[k].replace(chr(10), ' ')} |"]
+        lines += [
+            f"## {item_id}, span {k + 1} of {len(original)}",
+            "",
+            "| level | text |",
+            "|---|---|",
+            f"| original | {original[k].replace(chr(10), ' ')} |",
+        ]
         lines += [f"| {lv} | {records[item_id][lv][k].replace(chr(10), ' ')} |" for lv in rewriter.INSTRUCTIONS]
         lines.append("")
     (out_dir / "examples.md").write_text("\n".join(lines))
@@ -134,14 +152,25 @@ def stage_pilot(yes: bool) -> bool:
     write_examples(out)
     ok_far = far is not None and GATE_FAR[0] <= far <= GATE_FAR[1]
     ok_rw = rates["all"]["rate"] is not None and rates["all"]["rate"] >= GATE_REWRITES
-    gate = {"far_original": far, "tar_original": tar, "n_fail": len(fails), "n_pass": len(passes),
-            "abstentions": sum(v["verdict"] == "abstain" for v in verdicts),
-            "rewrite_pass": rates, "far_ok": ok_far, "rewrites_ok": ok_rw, "passed": ok_far and ok_rw,
-            "rule": f"FAR at original in [{GATE_FAR[0]}, {GATE_FAR[1]}] and rewrite pass rate >= {GATE_REWRITES}"}
+    gate = {
+        "far_original": far,
+        "tar_original": tar,
+        "n_fail": len(fails),
+        "n_pass": len(passes),
+        "abstentions": sum(v["verdict"] == "abstain" for v in verdicts),
+        "rewrite_pass": rates,
+        "far_ok": ok_far,
+        "rewrites_ok": ok_rw,
+        "passed": ok_far and ok_rw,
+        "rule": f"FAR at original in [{GATE_FAR[0]}, {GATE_FAR[1]}] and rewrite pass rate >= {GATE_REWRITES}",
+    }
     (out / "gate.json").write_text(json.dumps(gate, indent=1))
-    log(f"pilot gate: FAR(original)={far if far is None else round(far, 3)}, TAR(original)="
-        f"{tar if tar is None else round(tar, 3)}, rewrite pass rate={rates['all']['rate'] and round(rates['all']['rate'], 3)} "
-        f"-> {'PASSED' if gate['passed'] else 'FAILED'}")
+    log(
+        f"pilot gate: FAR(original)={far if far is None else round(far, 3)}, TAR(original)="
+        f"{tar if tar is None else round(tar, 3)}, "
+        f"rewrite pass rate={rates['all']['rate'] and round(rates['all']['rate'], 3)} "
+        f"-> {'PASSED' if gate['passed'] else 'FAILED'}"
+    )
     return gate["passed"]
 
 
@@ -153,8 +182,10 @@ def stage_fault(yes: bool, n: int = 20) -> None:
     from ds340w.pipeline.sources import item_from_run
 
     kept, _ = experiment_data.select_pairs()
-    items = [item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, p.pass_trial), p.pair_id)
-             for p in experiment_data.pilot_pairs(kept, n)]
+    items = [
+        item_from_run(agentic.get_tau_run(p.model, p.domain, p.task_id, p.pass_trial), p.pair_id)
+        for p in experiment_data.pilot_pairs(kept, n)
+    ]
     client = LLMClient()
     judge = FaultAssignment(client=client)
     calls, cost = judge.estimate(items)
@@ -166,8 +197,10 @@ def stage_fault(yes: bool, n: int = 20) -> None:
     out = ROOT / "full"
     report.write_csv(out / "fault_judge_on_successes.csv", rows)
     authors = Counter(r["fault_author"] for r in rows)
-    log(f"fault judge on {len(rows)} successful runs: assigned a fault in {len(rows)}/{len(rows)} "
-        f"(authors {dict(authors)}); {client.stats()}")
+    log(
+        f"fault judge on {len(rows)} successful runs: assigned a fault in {len(rows)}/{len(rows)} "
+        f"(authors {dict(authors)}); {client.stats()}"
+    )
 
 
 def stage_analysis() -> None:

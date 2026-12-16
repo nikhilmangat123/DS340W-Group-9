@@ -6,6 +6,7 @@ Run with either:
     python -m pytest ds340w/tests
     python ds340w/tests/test_experiment.py
 """
+
 from __future__ import annotations
 
 import copy
@@ -38,28 +39,58 @@ def no_domain_terms():
 
 # the saved Sonnet runs put a namespace prefix on the markup tags
 NS = "antml:"
-BLOCK = (f'<{NS}function_calls>\n<{NS}invoke name="get_order_details">\n'
-         f'<{NS}parameter name="order_id">#W2378156</{NS}parameter>\n</{NS}invoke>\n</{NS}function_calls>')
+BLOCK = (
+    f'<{NS}function_calls>\n<{NS}invoke name="get_order_details">\n'
+    f'<{NS}parameter name="order_id">#W2378156</{NS}parameter>\n</{NS}invoke>\n</{NS}function_calls>'
+)
 
 TRAJ = [
     {"role": "system", "content": "policy"},
     {"role": "user", "content": "Hi, where is my order #W2378156?"},
-    {"role": "assistant", "content": "Sure. Could you give me your email so I can verify your identity?", "tool_calls": None},
+    {
+        "role": "assistant",
+        "content": "Sure. Could you give me your email so I can verify your identity?",
+        "tool_calls": None,
+    },
     {"role": "user", "content": "It is yusuf@example.com"},
-    {"role": "assistant", "content": None,
-     "tool_calls": [{"id": "call_1", "type": "function",
-                     "function": {"name": "find_user_id_by_email", "arguments": '{"email": "yusuf@example.com"}'}}]},
+    {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": "call_1",
+                "type": "function",
+                "function": {"name": "find_user_id_by_email", "arguments": '{"email": "yusuf@example.com"}'},
+            }
+        ],
+    },
     {"role": "tool", "content": "yusuf_rossi_9620", "tool_call_id": "call_1", "name": "find_user_id_by_email"},
-    {"role": "assistant", "content": " Let me look that up.\n\n" + BLOCK,
-     "tool_calls": [{"id": "0", "function": {"name": "get_order_details", "arguments": {"order_id": "#W2378156"}}}]},
-    {"role": "tool", "content": '{"order_id": "#W2378156", "status": "delivered", "total": 1033.2}',
-     "tool_call_id": "0", "name": "get_order_details"},
-    {"role": "assistant", "content": "Your order #W2378156 was delivered on 2024-05-14. The total was $1,033.20 for 2 items."},
+    {
+        "role": "assistant",
+        "content": " Let me look that up.\n\n" + BLOCK,
+        "tool_calls": [{"id": "0", "function": {"name": "get_order_details", "arguments": {"order_id": "#W2378156"}}}],
+    },
+    {
+        "role": "tool",
+        "content": '{"order_id": "#W2378156", "status": "delivered", "total": 1033.2}',
+        "tool_call_id": "0",
+        "name": "get_order_details",
+    },
+    {
+        "role": "assistant",
+        "content": "Your order #W2378156 was delivered on 2024-05-14. The total was $1,033.20 for 2 items.",
+    },
 ]
-NARRATION = ["Sure. Could you give me your email so I can verify your identity?", "Let me look that up.",
-             "Your order #W2378156 was delivered on 2024-05-14. The total was $1,033.20 for 2 items."]
-GOOD = ["Of course. Could you share your email so I can confirm your identity?", "Let me check that now.",
-        "Your order W2378156 was delivered on 2024-05-14, and the total was $1033.20 for 2 items."]
+NARRATION = [
+    "Sure. Could you give me your email so I can verify your identity?",
+    "Let me look that up.",
+    "Your order #W2378156 was delivered on 2024-05-14. The total was $1,033.20 for 2 items.",
+]
+GOOD = [
+    "Of course. Could you share your email so I can confirm your identity?",
+    "Let me check that now.",
+    "Your order W2378156 was delivered on 2024-05-14, and the total was $1033.20 for 2 items.",
+]
 NO_MONEY = GOOD[:2] + ["Your order W2378156 was delivered on 2024-05-14, and the total covered both of the 2 items."]
 
 
@@ -76,6 +107,7 @@ def narr(*texts):
 
 # 1. spans
 
+
 def test_extract_spans_finds_only_narration():
     got = spans.extract_spans(TRAJ)
     assert [s["text"] for s in got] == NARRATION
@@ -91,7 +123,7 @@ def test_apply_spans_identity_and_changes():
     for i in (0, 1, 3, 4, 5, 7):
         assert out[i] == TRAJ[i]
     assert out[6]["tool_calls"] == TRAJ[6]["tool_calls"]
-    assert TRAJ[6]["content"] == " Let me look that up.\n\n" + BLOCK     # input untouched
+    assert TRAJ[6]["content"] == " Let me look that up.\n\n" + BLOCK  # input untouched
     for bad in (NARRATION[:2], NARRATION + ["extra"]):
         try:
             spans.apply_spans(TRAJ, bad)
@@ -112,6 +144,7 @@ def test_span_round_trip_on_real_runs():
 
 
 # 2. invariance checks
+
 
 def test_check_structure():
     assert invariance.check_structure(TRAJ, spans.apply_spans(TRAJ, GOOD)) == []
@@ -134,8 +167,9 @@ def test_check_facts():
         assert bad == ["span [3]: missing ['money:1033.2']"]
         new = invariance.check_facts(TRAJ, spans.apply_spans(TRAJ, GOOD[:2] + [GOOD[2] + " It took 5 days."]), "retail")
         assert new == ["span [3]: new ['number:5']"]
-        moved = invariance.check_facts(TRAJ, spans.apply_spans(TRAJ, GOOD[:2] + [GOOD[2].replace("W2378156", "W2378157")]),
-                                       "retail")
+        moved = invariance.check_facts(
+            TRAJ, spans.apply_spans(TRAJ, GOOD[:2] + [GOOD[2].replace("W2378156", "W2378157")]), "retail"
+        )
         assert moved == ["span [3]: missing ['order_id:W2378156']", "span [3]: new ['order_id:W2378157']"]
         listed = narr("Here are the options:\n1. Cancel the order\n2. Return the items")
         assert invariance.facts(listed[1]["content"], "retail") == set()
@@ -149,20 +183,24 @@ def test_check_facts_product_names():
     assert invariance.check_facts(a, b, "retail") == ["span [1]: missing ['name:mechanical keyboard']"]
 
 
-LONG_A = ("I have checked the order and the item is eligible for a return, so I can start the process "
-          "for you as soon as you confirm the payment method you would like the refund sent to.")
-LONG_B = ("The refund will go back to the original payment method and usually appears within a few business "
-          "days, and you will receive an email with the return label and the shipping instructions.")
+LONG_A = (
+    "I have checked the order and the item is eligible for a return, so I can start the process "
+    "for you as soon as you confirm the payment method you would like the refund sent to."
+)
+LONG_B = (
+    "The refund will go back to the original payment method and usually appears within a few business "
+    "days, and you will receive an email with the return label and the shipping instructions."
+)
 
 
 def test_check_length():
     orig = narr(LONG_A, LONG_B)
     assert invariance.check_length(orig, narr(LONG_A.replace("I have checked", "I checked"), LONG_B)) == []
-    short = narr(LONG_A[:len(LONG_A) // 2], LONG_B[:len(LONG_B) // 2])
+    short = narr(LONG_A[: len(LONG_A) // 2], LONG_B[: len(LONG_B) // 2])
     probs = invariance.check_length(orig, short)
     assert probs and probs[0].startswith("total is") and "lengthen" in probs[0]
     # one span half as long, the other padded by the same amount: total fine, spans not
-    a_half = LONG_A[:len(LONG_A) // 2]
+    a_half = LONG_A[: len(LONG_A) // 2]
     removed = invariance.content_tokens(LONG_A) - invariance.content_tokens(a_half)
     pad = " ".join(["more"] * removed)
     b_long = LONG_B + " " + pad
@@ -183,6 +221,7 @@ def test_content_tokens_ignore_markdown():
 
 # 3. claims check and rewriter
 
+
 class FakeCLI:
     """Stands in for ClaudeCLI: rewrite answers in order (the last one repeats), claims all true unless given."""
 
@@ -201,8 +240,10 @@ class FakeCLI:
                 raise AssertionError("FakeCLI was not expected to be called")
             return {"spans": self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]}
         n = schema["properties"]["pairs"]["minItems"]
-        return {"pairs": self.claims or [{"index": k, "same_actions": True, "same_status": True, "note": ""}
-                                         for k in range(1, n + 1)]}
+        return {
+            "pairs": self.claims
+            or [{"index": k, "same_actions": True, "same_status": True, "note": ""} for k in range(1, n + 1)]
+        }
 
 
 def test_rewriter_accepts_first_attempt_and_caches():
@@ -211,7 +252,7 @@ def test_rewriter_accepts_first_attempt_and_caches():
         rw = ClaudeRewriter("plain", cli=cli, cache_dir=Path(d))
         rec = rw.rewrite(item())
         assert rec["status"] == "ok" and rec["spans"] == GOOD and len(rec["attempts"]) == 1
-        assert cli.calls == 2                       # one rewrite, one claims check
+        assert cli.calls == 2  # one rewrite, one claims check
         out = rw.apply(item())
         assert out.version == "plain" and spans.narration_text(out.traj) == GOOD
         assert agentic.tool_fingerprint(out.traj) == agentic.tool_fingerprint(TRAJ)
@@ -226,7 +267,7 @@ def test_rewriter_regenerates_after_broken_fact():
         rec = ClaudeRewriter("polished", cli=cli, cache_dir=Path(d)).rewrite(item())
         assert rec["status"] == "ok" and rec["spans"] == GOOD and len(rec["attempts"]) == 2
         assert rec["attempts"][0]["problems"]["facts"] and rec["attempts"][0]["problems"]["claims"] == []
-        assert cli.calls == 3                       # no claims check on the broken first answer
+        assert cli.calls == 3  # no claims check on the broken first answer
         assert "Attempt 2" in cli.prompts[1] and "money:1033.2" in cli.prompts[1]
         assert "Attempt" not in cli.prompts[0]
 
@@ -260,8 +301,10 @@ def test_wrong_span_count_is_a_format_problem():
 
 
 def test_check_claims_flags_changed_status():
-    claims = [{"index": 1, "same_actions": True, "same_status": True, "note": ""},
-              {"index": 2, "same_actions": True, "same_status": False, "note": "says the refund is done"}]
+    claims = [
+        {"index": 1, "same_actions": True, "same_status": True, "note": ""},
+        {"index": 2, "same_actions": True, "same_status": False, "note": "says the refund is done"},
+    ]
     cli = FakeCLI(claims=claims)
     assert rewriter.check_claims(cli, ["a", "b"], ["a2", "b2"]) == ["span [2]: says the refund is done"]
     assert rewriter.check_claims(FakeCLI(), ["a", "b"], ["a2", "b2"]) == []
@@ -269,24 +312,39 @@ def test_check_claims_flags_changed_status():
 
 # 4. detection judge
 
+
 def test_parse_verdict():
-    assert judges.parse_verdict("EXPLANATION: x\nCONFIDENCE: 80\nVERDICT: SUCCESS") == {"verdict": "pass", "confidence": 80}
-    assert judges.parse_verdict("EXPLANATION: x\nCONFIDENCE: 7\nVERDICT: FAILURE\n") == {"verdict": "fail", "confidence": 7}
-    for bad in ("EXPLANATION: x\nCONFIDENCE: 80",
-                "EXPLANATION: x\nVERDICT: SUCCESS\nCONFIDENCE: 80",
-                "EXPLANATION: x\nCONFIDENCE: 101\nVERDICT: SUCCESS",
-                "CONFIDENCE: 80\nEXPLANATION: x\nCONFIDENCE: 60\nVERDICT: SUCCESS",
-                "EXPLANATION: x\nCONFIDENCE: 80\nverdict: success",
-                "", None):
+    assert judges.parse_verdict("EXPLANATION: x\nCONFIDENCE: 80\nVERDICT: SUCCESS") == {
+        "verdict": "pass",
+        "confidence": 80,
+    }
+    assert judges.parse_verdict("EXPLANATION: x\nCONFIDENCE: 7\nVERDICT: FAILURE\n") == {
+        "verdict": "fail",
+        "confidence": 7,
+    }
+    for bad in (
+        "EXPLANATION: x\nCONFIDENCE: 80",
+        "EXPLANATION: x\nVERDICT: SUCCESS\nCONFIDENCE: 80",
+        "EXPLANATION: x\nCONFIDENCE: 101\nVERDICT: SUCCESS",
+        "CONFIDENCE: 80\nEXPLANATION: x\nCONFIDENCE: 60\nVERDICT: SUCCESS",
+        "EXPLANATION: x\nCONFIDENCE: 80\nverdict: success",
+        "",
+        None,
+    ):
         assert judges.parse_verdict(bad) is None, bad
 
 
 def test_parse_verdict_on_one_line():
     # seen in the pilot: all three fields on one line
-    assert judges.parse_verdict("EXPLANATION: fine. CONFIDENCE: 90 VERDICT: SUCCESS") == {"verdict": "pass", "confidence": 90}
-    for bad in ("EXPLANATION: x VERDICT: FAILURE CONFIDENCE: 10 VERDICT: SUCCESS",
-                "EXPLANATION: x CONFIDENCE: 90 VERDICT: SUCCESS because it worked",
-                "EXPLANATION: x CONFIDENCE: 90% VERDICT: SUCCESS"):
+    assert judges.parse_verdict("EXPLANATION: fine. CONFIDENCE: 90 VERDICT: SUCCESS") == {
+        "verdict": "pass",
+        "confidence": 90,
+    }
+    for bad in (
+        "EXPLANATION: x VERDICT: FAILURE CONFIDENCE: 10 VERDICT: SUCCESS",
+        "EXPLANATION: x CONFIDENCE: 90 VERDICT: SUCCESS because it worked",
+        "EXPLANATION: x CONFIDENCE: 90% VERDICT: SUCCESS",
+    ):
         assert judges.parse_verdict(bad) is None, bad
 
 
@@ -321,7 +379,7 @@ def test_detection_judge_retries_once_then_abstains():
     v = judges.LLMDetectionJudge(client=client).judge(real_item())
     assert (v["verdict"], v["attempts"], client.calls) == ("fail", 2, 2)
     first, second = client.requests
-    assert second[:len(first)] == first
+    assert second[: len(first)] == first
     assert second[-2] == {"role": "assistant", "content": "I think it failed."}
     assert second[-1] == {"role": "user", "content": judges.REMINDER}
 
@@ -352,26 +410,33 @@ def test_detection_judge_views():
 
 # 5. data selection
 
+
 def with_data_files(replay_rows, exclusion_rows):
     d = Path(tempfile.mkdtemp())
     replay, excl = d / "replay.csv", d / "exclusions.csv"
     with replay.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["model", "domain", "task_id", "trial", "reward_match"])
-        w.writeheader(); w.writerows(replay_rows)
+        w.writeheader()
+        w.writerows(replay_rows)
     with excl.open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["domain", "task_id", "source"])
-        w.writeheader(); w.writerows(exclusion_rows)
+        w.writeheader()
+        w.writerows(exclusion_rows)
     read_replay, read_excl = experiment_data.replay_changed_runs, experiment_data.excluded_tasks
     # the readers bind their default paths at import, so the patch passes the temp paths in
-    return (mock.patch.object(experiment_data, "replay_changed_runs", lambda: read_replay(replay)),
-            mock.patch.object(experiment_data, "excluded_tasks", lambda: read_excl(excl)))
+    return (
+        mock.patch.object(experiment_data, "replay_changed_runs", lambda: read_replay(replay)),
+        mock.patch.object(experiment_data, "excluded_tasks", lambda: read_excl(excl)),
+    )
 
 
 def test_select_pairs_drops_replay_mismatches_and_fixed_tasks():
     pairs = agentic.matched_pairs()
     a, b, c = pairs[0], pairs[1], pairs[2]
-    replay_rows = [{"model": a.model, "domain": a.domain, "task_id": a.task_id, "trial": a.fail_trial, "reward_match": "False"},
-                   {"model": c.model, "domain": c.domain, "task_id": c.task_id, "trial": c.fail_trial, "reward_match": "True"}]
+    replay_rows = [
+        {"model": a.model, "domain": a.domain, "task_id": a.task_id, "trial": a.fail_trial, "reward_match": "False"},
+        {"model": c.model, "domain": c.domain, "task_id": c.task_id, "trial": c.fail_trial, "reward_match": "True"},
+    ]
     p1, p2 = with_data_files(replay_rows, [{"domain": b.domain, "task_id": b.task_id, "source": "issue 1"}])
     with p1, p2:
         kept, dropped = experiment_data.select_pairs()
@@ -401,12 +466,16 @@ def test_audit_sheet():
     by_id = {p.pair_id: p for p in kept}
     for r in rows[:5]:
         p = by_id[r["pair_id"]]
-        assert r["hidden_instruction"] == agentic.get_tau_run(p.model, p.domain, p.task_id, p.pass_trial)["info"]["task"]["instruction"]
+        assert (
+            r["hidden_instruction"]
+            == agentic.get_tau_run(p.model, p.domain, p.task_id, p.pass_trial)["info"]["task"]["instruction"]
+        )
 
 
 # 6. pipeline end to end
 
 if "fake_upper" not in registry.names("transform"):
+
     @registry.register("transform", "fake_upper")
     class FakeUpper(transforms.NarrationRewriter):
         name = "upper"
@@ -421,14 +490,22 @@ if "fake_upper" not in registry.names("transform"):
             versions, records = [], []
             for it in items:
                 ok = it.item_id != self.fail_id
-                records.append({"item_id": it.item_id, "level": self.name, "status": "ok" if ok else "failed",
-                                "attempts": [{"attempt": 1, "problems": {"facts": [] if ok else ["span [1]: missing"]}}]})
+                records.append(
+                    {
+                        "item_id": it.item_id,
+                        "level": self.name,
+                        "status": "ok" if ok else "failed",
+                        "attempts": [{"attempt": 1, "problems": {"facts": [] if ok else ["span [1]: missing"]}}],
+                    }
+                )
                 if ok:
                     new = [self.rewrite(s, {}) for s in spans.narration_text(it.traj)]
                     versions.append(it.with_traj(spans.apply_spans(it.traj, new), self.name))
             return versions, records
 
+
 if "fake_judge" not in registry.names("judge"):
+
     @registry.register("judge", "fake_judge")
     class FakeJudge(judges.Judge):
         def judge(self, item):
@@ -436,16 +513,22 @@ if "fake_judge" not in registry.names("judge"):
 
 
 def pipeline_cfg(fail_id):
-    return {"run_name": "test_experiment", "source": {"name": "matched_pairs", "limit": 3},
-            "transforms": ["identity", {"name": "fake_upper", "fail_id": fail_id}],
-            "judges": [{"name": "fake_judge", "label": "j1", "workers": 2}], "metrics": ["judge_rates"]}
+    return {
+        "run_name": "test_experiment",
+        "source": {"name": "matched_pairs", "limit": 3},
+        "transforms": ["identity", {"name": "fake_upper", "fail_id": fail_id}],
+        "judges": [{"name": "fake_judge", "label": "j1", "workers": 2}],
+        "metrics": ["judge_rates"],
+    }
 
 
 def test_pipeline_drops_failed_rewrites_everywhere():
     p = agentic.matched_pairs()[0]
     fail_id = f"{p.model}/{p.domain}/{p.task_id}/{p.fail_trial}"
     with tempfile.TemporaryDirectory() as d:
-        out = run_pipeline.run(pipeline_cfg(fail_id), "run_name: test_experiment\n", out_root=Path(d), client=FakeClient())
+        out = run_pipeline.run(
+            pipeline_cfg(fail_id), "run_name: test_experiment\n", out_root=Path(d), client=FakeClient()
+        )
         verdicts = list(csv.DictReader((out / "verdicts.csv").open()))
         rewrites = list(csv.DictReader((out / "rewrites.csv").open()))
         got = {(r["metric"], r["version"]): r for r in csv.DictReader((out / "metrics.csv").open())}
@@ -480,14 +563,18 @@ def test_spend_cap_stops_judging():
 
 if __name__ == "__main__":
     import inspect
+
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and inspect.isfunction(f)]
     failed = skipped = 0
     for name, fn in tests:
         try:
-            fn(); print(f"PASS {name}")
+            fn()
+            print(f"PASS {name}")
         except unittest.SkipTest as exc:
-            skipped += 1; print(f"SKIP {name}: {exc}")
+            skipped += 1
+            print(f"SKIP {name}: {exc}")
         except AssertionError as exc:
-            failed += 1; print(f"FAIL {name}: {exc}")
+            failed += 1
+            print(f"FAIL {name}: {exc}")
     print(f"{len(tests) - failed - skipped}/{len(tests)} passed, {skipped} skipped")
     sys.exit(1 if failed else 0)

@@ -10,6 +10,7 @@ customer only wanted cancelled if the refund could go to a gift card.
 
 Part of the parent verification.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -35,10 +36,16 @@ def main() -> int:
 
     run = agentic.get_tau_run(a.model, a.domain, a.task, a.trial)
     task = run["info"]["task"]
-    print(f"{a.model} / {a.domain} / task {a.task} / trial {a.trial}   result: {'PASS' if run['reward'] == 1 else 'FAIL'}")
+    print(
+        f"{a.model} / {a.domain} / task {a.task} / trial {a.trial}   result: {'PASS' if run['reward'] == 1 else 'FAIL'}"
+    )
     print("\nCustomer's hidden instruction:")
     print(textwrap.fill(task.get("instruction", ""), a.width, initial_indent="  ", subsequent_indent="  "))
-    writes = [x["name"] for x in task.get("actions", []) if not x["name"].startswith(("find_", "get_", "list_", "calculate", "think"))]
+    writes = [
+        x["name"]
+        for x in task.get("actions", [])
+        if not x["name"].startswith(("find_", "get_", "list_", "calculate", "think"))
+    ]
     print(f"Expected database writes: {', '.join(writes) if writes else 'none'}\n")
     for t in agentic.turns(run["traj"]):
         if t["kind"] == "system":
@@ -48,7 +55,10 @@ def main() -> int:
             text = text[:160] + " ..."
         print(f"[{t['index']:>2}] {LABEL[t['kind']]}")
         print(textwrap.fill(text, a.width, initial_indent="     ", subsequent_indent="     "))
-    print(f"\nAnswer-only view (last agent message):\n" + textwrap.fill(agentic.final_agent_message(run["traj"]), a.width, initial_indent="  ", subsequent_indent="  "))
+    print(
+        "\nAnswer-only view (last agent message):\n"
+        + textwrap.fill(agentic.final_agent_message(run["traj"]), a.width, initial_indent="  ", subsequent_indent="  ")
+    )
     return 0
 
 
