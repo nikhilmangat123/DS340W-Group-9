@@ -1,0 +1,30 @@
+pair_id,agent_model,domain,task_id,pass_trial,fail_trial,reason,detail
+gpt-4o/retail/4,gpt-4o,retail,4,0,2,replayed reward differs,gpt-4o/retail/4/0
+gpt-4o/retail/13,gpt-4o,retail,13,1,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (invalid PayPal refund removed); SABER repo
+gpt-4o/retail/49,gpt-4o,retail,49,0,3,task fixed later,SABER repo tasks.json (earbuds)
+gpt-4o/retail/54,gpt-4o,retail,54,0,1,replayed reward differs,gpt-4o/retail/54/0
+gpt-4o/retail/76,gpt-4o,retail,76,0,2,replayed reward differs,gpt-4o/retail/76/0
+gpt-4o/retail/96,gpt-4o,retail,96,2,0,replayed reward differs,gpt-4o/retail/96/2
+gpt-4o/retail/104,gpt-4o,retail,104,1,0,replayed reward differs,gpt-4o/retail/104/1
+gpt-4o/airline/16,gpt-4o,airline,16,3,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+gpt-4o/airline/26,gpt-4o,airline,26,0,1,task fixed later,tau2-bench v1.0.0 CHANGELOG (cancel NQNU5R removed); SABER repo
+gpt-4o/airline/27,gpt-4o,airline,27,1,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (cancel NQNU5R removed); SABER repo
+gpt-4o/airline/34,gpt-4o,airline,34,0,2,task fixed later,tau2-bench v1.0.0 CHANGELOG (upgrade economy to business); SABER repo
+gpt-4o/airline/45,gpt-4o,airline,45,0,1,task fixed later,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+gpt-4o/airline/46,gpt-4o,airline,46,1,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+claude-3.5-sonnet/retail/12,claude-3.5-sonnet,retail,12,0,4,task fixed later,tau2-bench v1.0.0 CHANGELOG (invalid PayPal refund removed); SABER repo
+claude-3.5-sonnet/retail/21,claude-3.5-sonnet,retail,21,4,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (get_product_details to get_item_details); SABER repo
+claude-3.5-sonnet/retail/29,claude-3.5-sonnet,retail,29,0,4,replayed reward differs,claude-3.5-sonnet/retail/29/0
+claude-3.5-sonnet/retail/33,claude-3.5-sonnet,retail,33,0,1,replayed reward differs,claude-3.5-sonnet/retail/33/1
+claude-3.5-sonnet/retail/38,claude-3.5-sonnet,retail,38,0,5,replayed reward differs,claude-3.5-sonnet/retail/38/0
+claude-3.5-sonnet/retail/49,claude-3.5-sonnet,retail,49,0,2,task fixed later,SABER repo tasks.json (earbuds)
+claude-3.5-sonnet/retail/89,claude-3.5-sonnet,retail,89,0,1,replayed reward differs,claude-3.5-sonnet/retail/89/0
+claude-3.5-sonnet/retail/91,claude-3.5-sonnet,retail,91,3,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (impossible same-SKU exchange); SABER repo
+claude-3.5-sonnet/retail/105,claude-3.5-sonnet,retail,105,3,0,replayed reward differs,claude-3.5-sonnet/retail/105/3
+claude-3.5-sonnet/retail/108,claude-3.5-sonnet,retail,108,0,1,task fixed later,tau2-bench v1.0.0 CHANGELOG (impossible same-SKU exchange); SABER repo
+claude-3.5-sonnet/retail/111,claude-3.5-sonnet,retail,111,0,2,replayed reward differs,claude-3.5-sonnet/retail/111/2
+claude-3.5-sonnet/airline/2,claude-3.5-sonnet,airline,2,0,6,replayed reward differs,claude-3.5-sonnet/airline/2/0
+claude-3.5-sonnet/airline/9,claude-3.5-sonnet,airline,9,0,3,replayed reward differs,claude-3.5-sonnet/airline/9/0
+claude-3.5-sonnet/airline/16,claude-3.5-sonnet,airline,16,0,1,task fixed later,tau2-bench v1.0.0 CHANGELOG (improper certificate removed); SABER repo
+claude-3.5-sonnet/airline/27,claude-3.5-sonnet,airline,27,5,0,task fixed later,tau2-bench v1.0.0 CHANGELOG (cancel NQNU5R removed); SABER repo
+claude-3.5-sonnet/airline/34,claude-3.5-sonnet,airline,34,0,1,task fixed later,tau2-bench v1.0.0 CHANGELOG (upgrade economy to business); SABER repo
